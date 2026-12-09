@@ -1,0 +1,44 @@
+name: Coletar resultados do bicho
+
+on:
+  schedule:
+    # horários em UTC (Brasília = UTC-3): ~10h05, 12h05, 15h05, 17h05, 19h05, 22h20 e 23h55
+    - cron: "5 13,15,18,20,22 * * *"
+    - cron: "20 1 * * *"
+    - cron: "55 2 * * *"
+  workflow_dispatch: {}
+
+# por padrão, nenhuma permissão; só o job abaixo pode gravar no repositório
+permissions: {}
+
+concurrency:
+  group: coletar-bicho
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # versão fixada pelo hash do commit (v7.0.1): ninguém consegue trocar o código por baixo da tag
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false   # o token NÃO fica salvo no .git enquanto o coletor roda
+
+      # só Python da própria máquina do GitHub, sem instalar nada
+      - name: Coletar
+        run: python3 -I coleta/coletar.py
+
+      - name: Publicar se mudou
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain -- dados/bicho.json)" ]; then echo "Sem novidades"; exit 0; fi
+          python3 -I -c "import json;o=json.load(open('dados/bicho.json'));assert o['versao']==1 and isinstance(o['extracoes'],list)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados/bicho.json
+          git commit -m "dados: resultados de $(TZ=America/Sao_Paulo date +%d/%m/%Y\ %H:%M)"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
