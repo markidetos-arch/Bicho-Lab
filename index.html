@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://servicebus2.caixa.gov.br https://loteriascaixa-api.herokuapp.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1619">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bicho Stats">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Bicho Stats Lab</title>
+<style>
+:root{--bg:#0b1619;--card:#112227;--card2:#183238;--line:#264a51;--tx:#ecf6f6;--mu:#97b3b5;--ac:#2a9db0;--ac2:#3cc4b4;--ok:#5fd39a;--hit:#f2c14e;--warn:#ffb84d;--bad:#ff6b6b;--pv:#b98cff;--onac:#03201f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,22,25,.92);backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header img{width:30px;height:30px;border-radius:8px}
+header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+header .sub{margin-left:auto;font-size:12px;color:var(--mu);text-align:right;line-height:1.3}
+main{padding:14px 14px calc(90px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+.card h3{font-size:14px;margin:14px 0 8px;color:var(--mu);font-weight:600}
+.mu{color:var(--mu);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+.btn{appearance:none;border:0;border-radius:14px;padding:13px 16px;font:700 15px system-ui;color:var(--onac);background:linear-gradient(135deg,var(--ac),var(--ac2));cursor:pointer;width:100%}
+.btn:disabled{opacity:.4}
+.btn.sec{background:var(--card2);border:1px solid var(--line);color:var(--tx);font-weight:600}
+.btn.sm{padding:9px 12px;font-size:13px;width:auto;border-radius:11px}
+.btn.danger{background:#3a1622;color:#ffb3c1;border:1px solid #5a2333}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bt{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:99px;background:var(--card2);border:1px solid var(--line);font:600 13.5px system-ui}
+.bt small{font-size:11px;color:var(--mu);font-weight:600}
+.bt.pv{background:transparent;border:2px dashed var(--pv);color:#e3d2ff}
+.bt.hit{background:var(--hit);color:#2a1d00;border-color:transparent}.bt.hit small{color:#5a4300}
+.prz{display:grid;grid-template-columns:30px 54px 1fr auto;gap:8px;align-items:center;padding:8px 6px;border-top:1px solid var(--line);border-left:3px solid transparent}
+.prz:first-of-type{border-top:0}
+.prz .mil{font:700 16px ui-monospace,Menlo,monospace;letter-spacing:.5px}
+.prz.hit{border-left-color:var(--hit);background:rgba(242,193,78,.1)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--line)}
+.pill.ok{background:rgba(95,211,154,.15);color:var(--ok);border-color:rgba(95,211,154,.35)}
+.pill.ac{background:rgba(42,157,176,.16);color:#9fe6df;border-color:rgba(60,196,180,.45)}
+.pill.pv{background:rgba(185,140,255,.15);color:#dcc6ff;border-color:rgba(185,140,255,.4)}
+.pill.wn{background:rgba(255,184,77,.15);color:var(--warn);border-color:rgba(255,184,77,.4)}
+.pill.bad{background:rgba(255,107,107,.15);color:var(--bad);border-color:rgba(255,107,107,.4)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card2);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:17px}
+.stat span{font-size:11px;color:var(--mu)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.heat{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.heat div{border-radius:11px;padding:6px 1px;text-align:center;border:1px solid var(--line);min-width:0}
+.heat b{display:block;font-size:18px}
+.heat span{font-size:10px;color:#eaf6f5;opacity:.88;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heat.d10{grid-template-columns:repeat(10,1fr);gap:3px}
+.heat.d10 div{border-radius:7px;padding:4px 0}
+.heat.d10 b{font-size:12px}
+.heat.d10 span{font-size:9px}
+input,textarea,select{width:100%;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:11px;font:15px system-ui}
+textarea{min-height:100px;font-size:13px}
+label.f{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
+.p5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.p5 input{padding:10px 4px;text-align:center;font:700 15px ui-monospace,Menlo,monospace}
+.rk{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:11px 0;border-top:1px solid var(--line)}
+.rk:first-of-type{border-top:0}
+.bar{grid-column:1/-1;height:6px;border-radius:9px;background:var(--card2);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.bar i.ctl{background:var(--mu)}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;gap:3px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;color:var(--mu);padding:8px 2px;border-radius:9px;font:600 13px system-ui}
+.seg button.on{background:var(--card);color:var(--tx)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(14,28,32,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:9}
+nav button{flex:1;border:0;background:none;color:var(--mu);font:600 10.5px system-ui;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0}
+nav button svg{width:23px;height:23px}
+nav button.on{color:#8ee3da}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d3a40;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+.hist{padding:10px 0;border-top:1px solid var(--line)}
+details summary{cursor:pointer;list-style:none}
+details summary::-webkit-details-marker{display:none}
+.note{font-size:12.5px;color:var(--mu);background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:10px}
+.prog{height:8px;background:var(--card2);border-radius:9px;overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .15s}
+ol.steps{padding-left:20px;margin:6px 0}
+ol.steps li{margin:6px 0}
+a{color:#7fd8e6}
+.help{margin-left:8px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:700 15px system-ui;flex:none}
+.ajuda p,.ajuda li{font-size:14px;color:#dfeeee}
+.ajuda ul{padding-left:18px}
+.prevcard{border-color:rgba(185,140,255,.38);background:linear-gradient(180deg,rgba(185,140,255,.08),var(--card) 55%)}
+.exemplo{background:rgba(42,157,176,.12);border-left:3px solid var(--ac);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13.5px;color:#e3f2f1}
+.diag{padding:10px 0;border-top:1px solid var(--line)}
+.diag:first-of-type{border-top:0}
+.tb{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px}
+.tb th{color:var(--mu);font-weight:600;text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}
+.tb td{padding:5px 4px;border-bottom:1px solid #1e3a40}
+.ultcard{border-color:rgba(60,196,180,.35)}
+.lnk{background:none;border:0;color:#7fd8e6;font:600 12px system-ui;padding:0}
+.res{display:grid;grid-template-columns:96px 1fr 44px;gap:6px;align-items:center;font-size:12.5px;padding:2px 0}
+.res .rb{height:8px;border-radius:5px;background:var(--card2);position:relative;overflow:hidden}
+.res .rb i{position:absolute;top:0;bottom:0;background:var(--ac2)}
+.res .rb i.n{background:var(--bad)}
+.res .rb:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mu)}
+.tab25{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px;margin:8px 0}
+.conta{background:rgba(95,211,154,.08);border:1px solid rgba(95,211,154,.28);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;color:#dff5ea}
+.conta .mu{font-size:11.5px}
+.modgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.modgrid button{border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:700 13.5px system-ui;padding:11px 4px;cursor:pointer}
+.modgrid button small{display:block;font:600 11px system-ui;color:var(--mu);margin-top:2px}
+.modgrid button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac)}
+.modgrid button.on small{color:rgba(3,32,31,.75)}
+input[type=range]{padding:0}
+.lote{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.fic{font-size:26px}
+.game{padding:10px 0;border-top:1px dashed var(--line)}
+.game:first-of-type{border-top:0}
+.game .lbl{font-size:12px;color:var(--mu);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.game.win{border:1.5px solid rgba(242,193,78,.7);border-radius:16px;padding:12px;margin:12px -6px;background:linear-gradient(135deg,rgba(242,193,78,.16),rgba(42,157,176,.08));box-shadow:0 6px 22px rgba(242,193,78,.15)}
+.game.win .lbl{color:var(--tx)}
+.winbadge{display:inline-block;font:700 12.5px system-ui;padding:4px 10px;border-radius:99px;background:var(--hit);color:#2a1d00;white-space:nowrap}
+.cand{border-radius:14px;padding:10px;margin:6px -10px;border:1px solid transparent;cursor:pointer}
+.cand:not(.sel){opacity:.55}
+.cand.sel{border-color:rgba(60,196,180,.55);background:rgba(60,196,180,.08)}
+.folder.win{border-color:rgba(242,193,78,.5);background:linear-gradient(180deg,rgba(242,193,78,.08),var(--card) 60%)}
+.tags{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13px;color:#cfe8e4}
+.bar i.over{background:var(--bad)}.bar i.quase{background:var(--warn)}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="" onerror="this.style.display='none'">
+  <h1>Bicho Stats Lab</h1>
+  <div class="sub" id="hdr"></div><button class="help" onclick="go('ajuda')" aria-label="Como funciona">?</button>
+</header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= utilidades ================= */
+const NB = 25, NP = 5, K = 5; // 25 bichos, 5 prêmios por extração, 5 bichos em cada jogo das estratégias
+const $ = s => document.querySelector(s);
+const pop = x => { let c = 0; while (x) { x &= x - 1; c++; } return c; };
+const bit = g => 1 << (g - 1);
+const toMask = gs => gs.reduce((m, g) => m | bit(g), 0);
+const toGs = m => { const r = []; for (let g = 1; g <= NB; g++) if (m & bit(g)) r.push(g); return r; };
+const pad2 = n => String(n).padStart(2, '0'), pad4 = n => String(n).padStart(4, '0');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const pct = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+const f2 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const f3 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const int = v => Math.round(v).toLocaleString('pt-BR');
+const BICHOS = ['', 'Avestruz', 'Águia', 'Burro', 'Borboleta', 'Cachorro', 'Cabra', 'Carneiro', 'Camelo', 'Cobra', 'Coelho', 'Cavalo', 'Elefante', 'Galo', 'Gato', 'Jacaré', 'Leão', 'Macaco', 'Porco', 'Pavão', 'Peru', 'Touro', 'Tigre', 'Urso', 'Veado', 'Vaca'];
+const EMO = ['', '🦤', '🦅', '🫏', '🦋', '🐕', '🐐', '🐏', '🐫', '🐍', '🐇', '🐎', '🐘', '🐓', '🐈', '🐊', '🦁', '🐒', '🐖', '🦚', '🦃', '🐂', '🐅', '🐻', '🦌', '🐄'];
+// o bicho vem das duas últimas dezenas da milhar: 01–04 = 1 (Avestruz) … 97, 98, 99 e 00 = 25 (Vaca)
+const grupo = m => { const d = m % 100; return d === 0 ? 25 : Math.ceil(d / 4); };
+const dezenasDe = g => [1, 2, 3, 4].map(i => ((g - 1) * 4 + i) % 100);
+const hitsM = (m, p) => p.reduce((a, x) => a + (m & bit(grupo(x)) ? 1 : 0), 0);
+const cabM = (m, p) => !!(m & bit(grupo(p[0])));
+const chip = (g, cls = '') => `<span class="bt ${cls}">${EMO[g]} ${BICHOS[g]} <small>${pad2(g)}</small></span>`;
+const semAcento = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+const esc = v => String(v ?? '').replace(/[&<>"'`]/g, ch => '&#' + ch.charCodeAt(0) + ';');
+const sleep = () => new Promise(r => setTimeout(r, 0));
+function toast(t, ms = 2200) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), ms); }
+
+/* ================= probabilidades da sorte ================= */
+const PB = 1 / NB, PANY = 1 - Math.pow(1 - PB, NP);  // 4% por prêmio · ≈ 18,5% em algum dos 5
+const QJ = K / NB;                                    // chance de um prêmio cair num jogo de 5 bichos: 20%
+const E_AC = NP * QJ, SD_AC = Math.sqrt(NP * QJ * (1 - QJ)), SD_CAB = Math.sqrt(QJ * (1 - QJ)); // 1,00 · ≈ 0,89 · 0,40
+const binom = (n, k, p) => { let c = 1; for (let i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); };
+const P3 = binom(NP, 3, QJ) + binom(NP, 4, QJ) + binom(NP, 5, QJ); // ≈ 5,8%
+const ATR_ANY = (1 - PANY) / PANY, ATR_POS = (1 - PB) / PB;       // atraso médio: ≈ 4,4 e 24 extrações
+const brl = v => 'R$ ' + (+v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* ================= modalidades de aposta (simulação) ================= */
+// Multiplicadores usuais (cabeça); variam por banca e são editáveis em Ajustes.
+// Cercado 1º ao 5º: paga multiplicador/5 por prêmio acertado (equivale a dividir
+// a aposta em 5 apostas na cabeça). Duque/terno: os grupos precisam aparecer
+// entre os 5 prêmios. Nada aqui aposta de verdade: é organização e probabilidade.
+const MODS = [
+  { id: 'grupo', nome: 'Grupo', desc: '1 bicho', uni: 25, mult: 18 },
+  { id: 'dezena', nome: 'Dezena', desc: '00 a 99', uni: 100, mult: 60 },
+  { id: 'centena', nome: 'Centena', desc: '000 a 999', uni: 1000, mult: 600 },
+  { id: 'milhar', nome: 'Milhar', desc: '0000 a 9999', uni: 10000, mult: 4000 },
+  { id: 'duque', nome: 'Duque de grupo', desc: '2 bichos nos 5 prêmios', uni: null, mult: 18.5 },
+  { id: 'terno', nome: 'Terno de grupo', desc: '3 bichos nos 5 prêmios', uni: null, mult: 130 }
+];
+const MOD = id => MODS.find(m => m.id === id) || MODS[0];
+const simples = id => !!MOD(id).uni;
+const pCab = id => 1 / MOD(id).uni; // chance numa colocação (cabeça)
+// P(os k grupos aparecerem todos entre os 5 prêmios), inclusão-exclusão exata
+function probGrupos(k) { let p = 0; for (let i = 0; i <= k; i++) { let c = 1; for (let j = 1; j <= i; j++) c = c * (k - i + j) / j; p += (i % 2 ? -1 : 1) * c * Math.pow((NB - i) / NB, NP); } return p; }
+// chance de a aposta ser premiada (pelo menos um prêmio pagando)
+function probAcerto(id, coloc) {
+  if (id === 'duque') return probGrupos(2);
+  if (id === 'terno') return probGrupos(3);
+  const p = pCab(id);
+  return coloc === 'cerc' ? 1 - Math.pow(1 - p, NP) : p;
+}
+// retorno esperado por R$ 1 apostado. No cercado, os acertos esperados são 5p e
+// cada um paga mult/5, então o retorno médio é o mesmo da cabeça: p × mult.
+function evReal(id, coloc, mult) {
+  if (id === 'duque' || id === 'terno') return probAcerto(id, coloc) * mult;
+  return pCab(id) * mult;
+}
+const fmtChance = p => {
+  const pc = p * 100, dec = pc >= 10 ? 1 : pc >= 1 ? 2 : pc >= 0.1 ? 3 : 4;
+  return pc.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + '% (1 em ' + Math.max(1, Math.round(1 / p)).toLocaleString('pt-BR') + ')';
+};
+function apostaValida(id, v) {
+  if (!Array.isArray(v) || !v.every(x => Number.isInteger(x))) return false;
+  if (id === 'grupo') return v.length === 1 && v[0] >= 1 && v[0] <= NB;
+  if (id === 'dezena') return v.length === 1 && v[0] >= 0 && v[0] <= 99;
+  if (id === 'centena') return v.length === 1 && v[0] >= 0 && v[0] <= 999;
+  if (id === 'milhar') return v.length === 1 && v[0] >= 0 && v[0] <= 9999;
+  if (id === 'duque') return v.length === 2 && v.every(g => g >= 1 && g <= NB) && new Set(v).size === 2;
+  if (id === 'terno') return v.length === 3 && v.every(g => g >= 1 && g <= NB) && new Set(v).size === 3;
+  return false;
+}
+const gruposDeAposta = (id, v) => (id === 'grupo' || id === 'duque' || id === 'terno') ? v.slice() : [grupo(v[0] % 100)];
+const dezenaDeAposta = (id, v) => simples(id) && id !== 'grupo' ? v[0] % 100 : null;
+// confere uma aposta contra os 5 prêmios (res: 5 milhares ou null = não informado)
+function conferirAposta(id, coloc, v, res, mult, valor) {
+  const informados = res.filter(x => x != null).length, hits = [];
+  let ganho = 0;
+  if (id === 'duque' || id === 'terno') {
+    const presentes = new Set(res.filter(x => x != null).map(grupo));
+    res.forEach((m, i) => { if (m != null && v.includes(grupo(m))) hits.push(i); });
+    if (v.every(g => presentes.has(g))) ganho = valor * mult;
+    return { ganho, hits, parcial: !ganho && informados < NP };
+  }
+  const bate = m => id === 'grupo' ? grupo(m) === v[0] : id === 'dezena' ? m % 100 === v[0] : id === 'centena' ? m % 1000 === v[0] : m === v[0];
+  if (coloc === 'cerc') {
+    res.forEach((m, i) => { if (m != null && bate(m)) { hits.push(i); ganho += valor * mult / NP; } });
+    return { ganho, hits, parcial: informados < NP };
+  }
+  if (res[0] != null && bate(res[0])) { hits.push(0); ganho = valor * mult; }
+  return { ganho, hits, parcial: res[0] == null };
+}
+// geração equilibrada: busca gulosa minimizando repetição de grupos/dezenas/exatas
+// entre as apostas do lote (cobertura). 'aleat' é o controle, sem equilíbrio.
+function apostaAleatoria(id) {
+  const r = n => Math.random() * n | 0, gs = k => { const s = new Set(); while (s.size < k) s.add(1 + r(NB)); return [...s].sort((a, b) => a - b); };
+  return id === 'grupo' ? [1 + r(NB)] : id === 'dezena' ? [r(100)] : id === 'centena' ? [r(1000)] : id === 'milhar' ? [r(10000)] : gs(id === 'duque' ? 2 : 3);
+}
+function gerarApostas(id, n, modo) {
+  const out = [];
+  if (modo === 'aleat') { for (let i = 0; i < n; i++) out.push(apostaAleatoria(id)); return out; }
+  const freqG = Array(NB + 1).fill(0), freqD = Array(100).fill(0), freqE = new Map();
+  const chave = v => v.join('-');
+  const custo = v => {
+    let c = (freqE.get(chave(v)) || 0) * 1000;
+    for (const g of gruposDeAposta(id, v)) c += (2 * freqG[g] + 1) * 10; // custo marginal de freq^2: penaliza repetir grupo ja frequente
+    const d = dezenaDeAposta(id, v); if (d != null) c += (2 * freqD[d] + 1) * 4;
+    return c;
+  };
+  const guiadas = () => {
+    const cand = [], porFreqG = Array.from({ length: NB }, (_, i) => i + 1).sort((a, b) => freqG[a] - freqG[b] || Math.random() - .5);
+    if (id === 'grupo') porFreqG.slice(0, 5).forEach(g => cand.push([g]));
+    else if (id === 'duque' || id === 'terno') { const k = id === 'duque' ? 2 : 3, pool = porFreqG.slice(0, 10);
+      cand.push(porFreqG.slice(0, k).sort((a, b) => a - b)); // os k grupos menos frequentes sempre entram na disputa
+      const base = porFreqG.slice(0, 7);
+      for (let a = 0; a < base.length; a++) for (let b = a + 1; b < base.length; b++) { if (k === 2) cand.push([base[a], base[b]].sort((x, y) => x - y)); else for (let c = b + 1; c < base.length; c++) cand.push([base[a], base[b], base[c]].sort((x, y) => x - y)); }
+      for (let t = 0; t < 24; t++) { const s = new Set(); while (s.size < k) s.add(pool[Math.random() * pool.length | 0]); cand.push([...s].sort((a, b) => a - b)); } }
+    else {
+      const dz = Array.from({ length: 100 }, (_, d) => d).sort((a, b) => (freqD[a] * 4 + freqG[grupo(a)] * 10) - (freqD[b] * 4 + freqG[grupo(b)] * 10) || Math.random() - .5).slice(0, 12);
+      for (const d of dz) cand.push(id === 'dezena' ? [d] : id === 'centena' ? [(Math.random() * 10 | 0) * 100 + d] : [(Math.random() * 100 | 0) * 100 + d]);
+    }
+    return cand;
+  };
+  while (out.length < n) {
+    let best = null, bc = Infinity;
+    const cand = guiadas(); for (let t = 0; t < 60; t++) cand.push(apostaAleatoria(id));
+    for (const v of cand) { const c = custo(v) + Math.random() * .01; if (c < bc) { bc = c; best = v; } }
+    out.push(best);
+    for (const g of gruposDeAposta(id, best)) freqG[g]++;
+    const d = dezenaDeAposta(id, best); if (d != null) freqD[d]++;
+    freqE.set(chave(best), (freqE.get(chave(best)) || 0) + 1);
+  }
+  return out;
+}
+// cobertura do lote e chance de pelo menos uma premiada.
+// Nas modalidades simples a conta é exata pelas apostas distintas; em duque/terno
+// é a aproximação 1-(1-p)^n (as apostas não são independentes).
+function coberturaLote(id, coloc, apostas) {
+  const gs = new Set(), dz = new Set(), ex = new Set(), freqG = Array(NB + 1).fill(0);
+  for (const v of apostas) { ex.add(v.join('-')); for (const g of gruposDeAposta(id, v)) { gs.add(g); freqG[g]++; } const d = dezenaDeAposta(id, v); if (d != null) dz.add(d); }
+  const n = apostas.length; let p, exata = true;
+  if (simples(id)) { const U = MOD(id).uni, d = Math.min(ex.size, U); p = coloc === 'cerc' ? 1 - Math.pow((U - d) / U, NP) : d / U; }
+  else { p = 1 - Math.pow(1 - probAcerto(id, coloc), n); exata = false; }
+  const fg = freqG.slice(1);
+  return { n, distintos: ex.size, grupos: gs.size, dezenas: dz.size, freqMin: Math.min(...fg), freqMax: Math.max(...fg), p, exata };
+}
+function chanceLotePrevia(id, coloc, n) { // antes de gerar, supondo apostas distintas (equilibrado)
+  if (simples(id)) { const U = MOD(id).uni, d = Math.min(n, U); return { p: coloc === 'cerc' ? 1 - Math.pow((U - d) / U, NP) : d / U, exata: true }; }
+  return { p: 1 - Math.pow(1 - probAcerto(id, coloc), n), exata: false };
+}
+
+/* ================= datas ================= */
+function okISO(v) {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const [y, m, d] = v.split('-').map(Number), t = new Date(y, m - 1, d);
+  return y >= 1900 && y <= 2100 && t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d ? v : null;
+}
+const isoLocal = t => { const x = new Date(t); return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`; };
+const br = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
+const isoDeBR = v => { const m = typeof v === 'string' && v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? okISO(`${m[3]}-${m[2]}-${m[1]}`) : null; };
+// aceita 2026-11-24, 24/11/2026, 24/11/26, 24/11 (ano atual) e, na 1ª coluna de planilha, o número de data do Excel
+function parseDataTok(v, serial) {
+  const s = String(v ?? '').trim();
+  if (serial && /^\d{5}(\.\d+)?$/.test(s) && +s >= 20000 && +s <= 80000) { const x = new Date(Date.UTC(1899, 11, 30) + Math.floor(+s) * 864e5); return okISO(`${x.getUTCFullYear()}-${pad2(x.getUTCMonth() + 1)}-${pad2(x.getUTCDate())}`); }
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/); if (m) return okISO(`${m[1]}-${pad2(+m[2])}-${pad2(+m[3])}`);
+  m = s.match(/^(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2}|\d{4}))?$/);
+  if (m) {
+    let y = m[3] ? +m[3] : new Date().getFullYear(); if (m[3] && m[3].length === 2) y += 2000;
+    let iso = okISO(`${y}-${pad2(+m[2])}-${pad2(+m[1])}`);
+    if (iso && !m[3] && iso > isoLocal(Date.now())) iso = okISO(`${y - 1}-${pad2(+m[2])}-${pad2(+m[1])}`);
+    return iso;
+  }
+  return null;
+}
+
+/* ================= séries (banca · extração) ================= */
+const SERIE_RE = /^[A-Z0-9 ._-]{1,20}\|[A-Z0-9 ._-]{1,20}$/;
+const nomeLimpo = v => semAcento(v).toUpperCase().replace(/[^A-Z0-9 ._-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+function normBE(b, e) { b = nomeLimpo(b); e = nomeLimpo(e); if (/FEDERAL/.test(e) || b === 'FEDERAL' || b === 'LOTERIA FEDERAL') return ['CAIXA', 'FEDERAL']; return [b, e]; }
+const serieDe = d => d.b + '|' + d.e, keyDe = d => d.d + '|' + d.b + '|' + d.e;
+const FED = 'CAIXA|FEDERAL';
+const serieNome = s => { if (s === FED) return 'Loteria Federal (Caixa)'; const [b, e] = String(s).split('|'); return esc(b + ' · ' + e); };
+
+/* ================= estado ================= */
+const KEY = 'bichostats-v1';
+const VERSAO = 3; // acompanha o cache do sw.js (bichostats-v3)
+const IDS = ['aleat', 'quentes', 'recentes', 'atrasados', 'previsao'], VOTANTES = ['quentes', 'recentes', 'atrasados'];
+const DEF = () => ({ draws: [], st: Object.create(null), lotes: [], cfg: { janela: 20, prevFix: 3, jogos: 2, valor: 1, qtd: 10, limite: 0, mult: Object.fromEntries(MODS.map(m => [m.id, m.mult])) }, serie: '', padB: '' });
+const emptySt = () => ({ score: {}, bt: null, prevs: [], calib: null, pend: null, rounds: [], hora: null });
+const emptySc = () => ({ j: 0, s: 0, c: 0, h: [0, 0, 0, 0, 0, 0] });
+// Valida tudo que vem do armazenamento ou de um backup: só números, nomes limpos, ids conhecidos e datas válidas
+function limpa(o) {
+  const N = (v, d = 0) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(+v) ? +v : d;
+  const I = (v, d = 0) => Math.trunc(N(v, d)), z = v => Math.max(0, I(v)), out = DEF(), obj = x => x && typeof x === 'object' && !Array.isArray(x), arr = x => Array.isArray(x) ? x : [];
+  if (!obj(o)) return out;
+  if (obj(o.cfg)) {
+    out.cfg.janela = clamp(I(o.cfg.janela, 20), 5, 500); out.cfg.prevFix = clamp(I(o.cfg.prevFix, 3), 2, 4); out.cfg.jogos = clamp(I(o.cfg.jogos, 2), 1, 20);
+    out.cfg.valor = clamp(N(o.cfg.valor, 1), 0, 100000); out.cfg.qtd = clamp(I(o.cfg.qtd, 10), 1, 100); out.cfg.limite = clamp(N(o.cfg.limite, 0), 0, 10000000);
+    if (obj(o.cfg.mult)) for (const m of MODS) out.cfg.mult[m.id] = clamp(N(o.cfg.mult[m.id], m.mult), 0, 1000000);
+  }
+  out.lotes = arr(o.lotes).filter(obj).map(l => {
+    const mod = MODS.some(m => m.id === l.mod) ? l.mod : null; if (!mod) return null;
+    const apostas = arr(l.apostas).filter(obj).map(a => ({ v: arr(a.v).map(x => I(x, -1)), st: ['novo', 'salvo', 'rasc'].includes(a.st) ? a.st : 'rasc', sel: !!a.sel })).filter(a => apostaValida(mod, a.v)).slice(0, 500);
+    if (!apostas.length) return null;
+    const res = Array.isArray(l.res) && l.res.length === NP ? l.res.map(x => x == null ? null : (I(x, -1) >= 0 && I(x, -1) <= 9999 ? I(x) : null)) : null;
+    return { id: I(l.id), ts: N(l.ts, Date.now()), serie: typeof l.serie === 'string' && (l.serie === '' || SERIE_RE.test(l.serie)) ? l.serie : '', alvo: okISO(l.alvo), mod, coloc: simples(mod) && l.coloc === 'cerc' ? 'cerc' : 'cab', modo: l.modo === 'aleat' ? 'aleat' : 'equil', valor: clamp(N(l.valor, out.cfg.valor), 0, 100000), mult: clamp(N(l.mult, MOD(mod).mult), 0, 1000000), apostas, res: res && res.some(x => x != null) ? res : null, resAuto: !!l.resAuto, conhecido: !!l.conhecido };
+  }).filter(l => l && l.id > 0).slice(-300);
+  const vistos = new Set();
+  for (const d of arr(o.draws)) {
+    if (!obj(d)) continue;
+    const [b, e] = normBE(d.b, d.e), dd = okISO(d.d), p = arr(d.p).map(x => I(x, -1));
+    if (!b || !e || !dd || p.length !== NP || p.some(x => x < 0 || x > 9999)) continue;
+    const x = { d: dd, b, e, p }, c = I(d.c); if (c > 0) x.c = c; if (d.o) x.o = true; if (d.corr) x.corr = true;
+    const k = keyDe(x); if (vistos.has(k)) continue; vistos.add(k); out.draws.push(x); if (out.draws.length >= 100000) break;
+  }
+  const m5 = v => { const m = I(v, -1); return m > 0 && m < 2 ** NB && pop(m) === K ? m : null; };
+  const sc = x => obj(x) ? { j: z(x.j), s: z(x.s), c: z(x.c), h: [0, 1, 2, 3, 4, 5].map(i => z(arr(x.h)[i])) } : null;
+  const scs = x => { const r = {}; if (obj(x)) for (const k of IDS) { const v = sc(x[k]); if (v) r[k] = v; } return r; };
+  const shd = x => { const r = {}; if (obj(x)) for (const k of IDS) if (Array.isArray(x[k])) r[k] = x[k].map(m5).filter(Boolean).slice(0, 20); return r; };
+  const kstr = v => typeof v === 'string' && v.length <= 60 ? v : null;
+  const pesos = p => obj(p) ? Object.fromEntries(VOTANTES.map(k => [k, clamp(I(p[k], 2), 1, 3)])) : {};
+  if (obj(o.st)) for (const s of Object.keys(o.st)) {
+    if (!SERIE_RE.test(s) || !obj(o.st[s])) continue;
+    const t = o.st[s], T = emptySt();
+    T.score = scs(t.score); T.hora = t.hora == null || t.hora === '' ? null : clamp(I(t.hora), 0, 23);
+    if (obj(t.pend) && okISO(t.pend.after)) T.pend = { ts: N(t.pend.ts), after: okISO(t.pend.after), shadow: shd(t.pend.shadow) };
+    T.rounds = arr(t.rounds).filter(obj).map(r => ({ k: kstr(r.k), shadow: shd(r.shadow) })).filter(r => r.k).slice(-500);
+    T.prevs = arr(t.prevs).filter(obj).map(p => ({ ts: N(p.ts), after: okISO(p.after), m: m5(p.m), b: arr(p.b).map(x => I(x)).filter(g => g >= 1 && g <= NB).slice(0, 3), pesos: pesos(p.pesos), k: kstr(p.k), hits: p.hits == null ? null : clamp(I(p.hits), 0, NP), cab: p.cab == null ? null : (I(p.cab) ? 1 : 0) })).filter(p => p.after && p.m).slice(-3000);
+    if (obj(t.bt) && obj(t.bt.sc)) {
+      T.bt = { K: z(t.bt.K), k: z(t.bt.k), ts: N(t.bt.ts), de: okISO(t.bt.de), ate: okISO(t.bt.ate), sc: scs(t.bt.sc) };
+      const bp = t.bt.prev; if (obj(bp) && I(bp.n) > 0) T.bt.prev = { n: z(bp.n), soma: z(bp.soma), cab: z(bp.cab), h3: z(bp.h3), max: z(bp.max), min: z(bp.min) };
+    }
+    if (obj(t.calib)) T.calib = { n: z(t.calib.n), ts: N(t.calib.ts) };
+    out.st[s] = T;
+  }
+  out.serie = typeof o.serie === 'string' && SERIE_RE.test(o.serie) ? o.serie : '';
+  out.padB = nomeLimpo(o.padB);
+  if (obj(o.prox)) out.prox = { c: z(o.prox.c), d: okISO(o.prox.d) };
+  if (obj(o.diag)) { out.diag = {}; for (const f of ['Caixa', 'Comunidade']) { const x = o.diag[f]; if (obj(x)) out.diag[f] = { ok: !!x.ok, ms: z(x.ms), c: z(x.c), erro: String(x.erro ?? '').slice(0, 160), ts: N(x.ts) }; } }
+  if (obj(o.sync)) out.sync = { ts: N(o.sync.ts), ok: !!o.sync.ok, src: ['Caixa', 'Comunidade'].includes(o.sync.src) ? o.sync.src : '?', c: z(o.sync.c) };
+  if (obj(o.repo)) out.repo = { ts: N(o.repo.ts), ok: !!o.repo.ok, ms: z(o.repo.ms), n: z(o.repo.n), add: z(o.repo.add), gerado: typeof o.repo.gerado === 'string' ? o.repo.gerado.slice(0, 30) : '', erro: String(o.repo.erro ?? '').slice(0, 160) };
+  return out;
+}
+let S;
+try { S = limpa(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = DEF(); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Não consegui salvar no aparelho'); } }
+function stOf(s) { if (!S.st[s]) { S.st[s] = emptySt(); const hh = s === FED ? 19 : (s.split('|')[1].match(/^(\d{2})H$/) || [])[1]; if (hh != null) S.st[s].hora = +hh; } return S.st[s]; }
+
+/* caches: _V muda sempre que os sorteios mudam */
+let _V = 0; const _c = {};
+function dmap() { if (_c.dmV !== _V) { _c.dm = new Map(S.draws.map(d => [keyDe(d), d])); _c.dmV = _V; } return _c.dm; }
+function listaSeries() { if (_c.lsV !== _V) { const c = new Map(); for (const d of S.draws) { const s = serieDe(d); c.set(s, (c.get(s) || 0) + 1); } _c.ls = [...c.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); _c.lsV = _V; } return _c.ls; }
+function serieAtual() { const L = listaSeries(); if (!L.length) return ''; if (!L.some(([s]) => s === S.serie)) S.serie = L[0][0]; return S.serie; }
+function serieDraws(s) {
+  if (_c.sdV !== _V) { _c.sd = new Map(); _c.sdV = _V; }
+  let r = _c.sd.get(s); if (!r) { r = S.draws.filter(d => serieDe(d) === s).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.c || 0) - (b.c || 0)); _c.sd.set(s, r); }
+  return r;
+}
+
+/* ================= estatística ================= */
+class Hist {
+  constructor() {
+    const A = (n, v = 0) => Array(n).fill(v), P = (n, v) => Array.from({ length: NP }, () => A(n, v));
+    this.n = 0; this.cnt = A(NB + 1); this.cp = P(NB + 1, 0); this.last = A(NB + 1, -1); this.lastP = P(NB + 1, -1);
+    this.dz = A(100); this.dp = P(100, 0); this.lastD = A(100, -1); this.lastDP = P(100, -1); this.recent = []; this.recentD = [];
+  }
+  add(p) {
+    const gs = p.map(grupo), ds = p.map(m => m % 100);
+    for (let i = 0; i < NP; i++) {
+      const g = gs[i], d = ds[i];
+      this.cnt[g]++; this.cp[i][g]++; this.last[g] = this.n; this.lastP[i][g] = this.n;
+      this.dz[d]++; this.dp[i][d]++; this.lastD[d] = this.n; this.lastDP[i][d] = this.n;
+    }
+    this.recent.push(gs); this.recentD.push(ds); if (this.recent.length > 500) { this.recent.shift(); this.recentD.shift(); }
+    this.n++;
+  }
+  recentCount(J, pos) { const c = Array(NB + 1).fill(0); for (const gs of this.recent.slice(-J)) if (pos == null) gs.forEach(g => c[g]++); else c[gs[pos]]++; return c; }
+  recentDez(J, pos) { const c = Array(100).fill(0); for (const ds of this.recentD.slice(-J)) if (pos == null) ds.forEach(d => c[d]++); else c[ds[pos]]++; return c; }
+  atraso(g, pos) { const l = pos == null ? this.last[g] : this.lastP[pos][g]; return l < 0 ? this.n : this.n - 1 - l; }
+  atrasoDez(d, pos) { const l = pos == null ? this.lastD[d] : this.lastDP[pos][d]; return l < 0 ? this.n : this.n - 1 - l; }
+}
+function hist(s) { if (_c.hS !== s || _c.hV !== _V) { const h = new Hist(); for (const d of serieDraws(s)) h.add(d.p); _c.h = h; _c.hS = s; _c.hV = _V; } return _c.h; }
+const zw = (arr, k) => { const v = arr.slice(1), L = v.length, mu = v.reduce((a, b) => a + b, 0) / L, sd = Math.sqrt(v.reduce((a, b) => a + (b - mu) ** 2, 0) / L) || 1; return [0, ...v.map(x => Math.exp(k * (x - mu) / sd))]; };
+
+/* ================= estratégias ================= */
+const STRATS = [
+  { id: 'aleat', nome: 'Aleatório puro', desc: 'Controle: escolhe 5 bichos sem critério nenhum.', ctl: true, w: null },
+  { id: 'quentes', nome: 'Mais sorteados', desc: 'Favorece os bichos que mais saíram na história toda da série (somando os 5 prêmios).', w: h => zw(h.cnt, .8) },
+  { id: 'recentes', nome: 'Quentes recentes', desc: 'Favorece os bichos que mais saíram nas últimas extrações (janela de Ajustes).', w: h => zw(h.recentCount(S.cfg.janela), .8) },
+  { id: 'atrasados', nome: 'Atrasados', desc: 'Favorece os bichos que estão há mais extrações sem sair em nenhum dos 5 prêmios.', w: h => [0, ...Array.from({ length: NB }, (_, i) => 1 + .5 * h.atraso(i + 1))] },
+  { id: 'previsao', nome: 'Em volta da previsão', desc: 'Cada jogo usa alguns bichos da previsão 🔮 (3 dos 5 por padrão, ajustável em Ajustes) e completa com a beirada e outros. Fica em observação até a previsão provar, ao vivo, que acerta acima da sorte (100+ previsões conferidas e média acima da margem).', trava: true, prev: true, w: null }
+];
+const SN = id => (STRATS.find(s => s.id === id) || {}).nome || esc(id);
+const fixPrev = () => clamp(Math.trunc(S.cfg.prevFix || 3), 2, 4);
+function amostra(w) { const k = []; for (let g = 1; g <= NB; g++) k.push([w ? Math.pow(Math.random(), 1 / w[g]) : Math.random(), g]); k.sort((a, b) => b[0] - a[0]); return toMask(k.slice(0, K).map(x => x[1])); }
+function amostraPrev(P) {
+  const fix = fixPrev(), pega = (arr, k, w) => arr.map(g => [Math.pow(Math.random(), 1 / w(g)), g]).sort((a, b) => b[0] - a[0]).slice(0, k).map(x => x[1]);
+  return toMask([...pega(P.ordem.slice(0, K), fix, () => 1), ...pega(P.ordem.slice(K), K - fix, g => P.beirada.includes(g) ? 3 : 1)]);
+}
+// jogos parecidos demais entre si são evitados (no máximo 3 bichos iguais; na "Em volta da previsão", um a mais que os fixos)
+function gerar(h, sid, k, sc) {
+  const st = STRATS.find(s => s.id === sid), w = st.w ? st.w(h) : null, P = st.prev ? consenso(h, sc) : null;
+  const lim = P ? Math.min(4, fixPrev() + 1) : 3, out = [], tem = new Set(); let g = 0;
+  while (out.length < k && g < 5000) { g++; const m = P ? amostraPrev(P) : amostra(w); if (tem.has(m)) continue; if (g < 2500 && out.some(o => pop(o & m) > lim)) continue; out.push(m); tem.add(m); }
+  return out;
+}
+function sombras(h, sc) { const r = {}; for (const s of STRATS) r[s.id] = gerar(h, s.id, S.cfg.jogos, sc); return r; }
+
+/* ================= placar das estratégias ================= */
+// j = jogos; s = soma dos acertos (prêmios que caíram num dos 5 bichos do jogo); c = vezes que pegou a cabeça (1º prêmio); h = quantos jogos fizeram 0..5
+function acc(sc, hits, cab) { sc.j++; sc.s += hits; if (cab) sc.c++; sc.h[hits]++; }
+function des(sc, hits, cab) { sc.j = Math.max(0, sc.j - 1); sc.s = Math.max(0, sc.s - hits); if (cab) sc.c = Math.max(0, sc.c - 1); sc.h[hits] = Math.max(0, sc.h[hits] - 1); }
+const P0 = 300;
+function ranking(sc = {}) {
+  const rows = STRATS.map(s => ({ s, sc: sc[s.id] || emptySc() }));
+  // líder = maior MÉDIA DE ACERTOS por jogo, com freio de 300 jogos na média geral
+  const tj = rows.reduce((a, r) => a + r.sc.j, 0), base = tj ? rows.reduce((a, r) => a + r.sc.s, 0) / tj : E_AC;
+  rows.forEach(r => { const j = r.sc.j; r.adj = (r.sc.s + P0 * base) / (j + P0); r.med = j ? r.sc.s / j : 0; r.cab = j ? r.sc.c / j : 0; r.h3 = j ? (r.sc.h[3] + r.sc.h[4] + r.sc.h[5]) / j : 0; });
+  return rows.sort((a, b) => b.adj - a.adj);
+}
+const PREV_MIN = 100, limSorte = n => E_AC + 2 * SD_AC / Math.sqrt(n);
+function prevStatus(T) {
+  const v = T.prevs.filter(p => p.hits != null), n = v.length, med = n ? v.reduce((a, p) => a + p.hits, 0) / n : 0, lim = limSorte(Math.max(n, PREV_MIN));
+  return { n, med, lim, ok: n >= PREV_MIN && med > lim };
+}
+function lider(sc, T) { const r = ranking(sc), ok = prevStatus(T).ok, l = r.find(x => !x.s.ctl && !(x.s.trava && !ok)); return r.some(x => x.sc.j) && l ? l.s.id : null; }
+
+/* ================= previsão por votação (NÃO é o resultado real) ================= */
+// cada estratégia ordena os 25 bichos (1º = 25 pts … 25º = 1 pt); o voto vale 3, 2 ou 1 conforme a posição dela no ranking
+function consenso(h, sc = {}) {
+  const temDados = VOTANTES.some(id => sc[id] && sc[id].j);
+  const ord = temDados ? ranking(sc).map(r => r.s.id).filter(id => VOTANTES.includes(id)) : VOTANTES;
+  const pesos = {}; ord.forEach((id, i) => pesos[id] = temDados ? 3 - i : 2);
+  const pts = Array(NB + 1).fill(0), todos = Array.from({ length: NB }, (_, i) => i + 1);
+  for (const id of VOTANTES) { const w = STRATS.find(s => s.id === id).w(h); todos.slice().sort((a, b) => w[b] - w[a] || a - b).forEach((g, i) => { pts[g] += (NB - i) * pesos[id]; }); }
+  const ordem = todos.slice().sort((a, b) => pts[b] - pts[a] || a - b);
+  return { pts, ordem, pesos, m: toMask(ordem.slice(0, K)), beirada: ordem.slice(K, K + 3) };
+}
+// uma previsão (ou um jogo sombra) vale para a 1ª extração da série com data depois da última conhecida
+// e sorteada depois da trava: dia seguinte, ou o mesmo dia se a trava foi antes do horário da extração
+function alvoOk(x, d, T) {
+  if (d.d <= x.after) return false;
+  const dia = isoLocal(x.ts); if (d.d > dia) return true;
+  return d.d === dia && T.hora != null && new Date(x.ts).getHours() < T.hora;
+}
+function aplica(T, shadow, p) { for (const sid in shadow) { const sc = T.score[sid] = T.score[sid] || emptySc(); for (const m of shadow[sid]) acc(sc, hitsM(m, p), cabM(m, p)); } }
+// confere o que estava pendente e já abre a próxima extração (jogos sombra e previsão travada)
+function avanca(s) {
+  if (!s) return; const T = stOf(s), D = serieDraws(s); let mudou = false;
+  const alvo = x => D.find(d => alvoOk(x, d, T));
+  if (T.pend) { const d = alvo(T.pend); if (d) { aplica(T, T.pend.shadow, d.p); T.rounds.push({ k: keyDe(d), shadow: T.pend.shadow }); if (T.rounds.length > 500) T.rounds = T.rounds.slice(-500); T.pend = null; mudou = true; } }
+  for (const x of T.prevs) if (x.hits == null) { const d = alvo(x); if (d) { x.k = keyDe(d); x.hits = hitsM(x.m, d.p); x.cab = cabM(x.m, d.p) ? 1 : 0; mudou = true; } }
+  if (D.length >= 30) {
+    const h = hist(s), last = D.at(-1).d;
+    if (!T.pend) { T.pend = { ts: Date.now(), after: last, shadow: sombras(h, T.score) }; mudou = true; }
+    if (!T.prevs.some(x => x.hits == null)) { const P = consenso(h, T.score); T.prevs.push({ ts: Date.now(), after: last, m: P.m, b: P.beirada, pesos: P.pesos, k: null, hits: null, cab: null }); if (T.prevs.length > 3000) T.prevs = T.prevs.slice(-3000); mudou = true; }
+  }
+  if (mudou) save();
+}
+// resultado oficial diferente do importado: tira do placar os acertos antigos e soma os novos (sem contar jogos duas vezes)
+function reconfere(s, k, A, B) {
+  const T = stOf(s);
+  for (const r of T.rounds) if (r.k === k) for (const sid in r.shadow) { const sc = T.score[sid]; if (!sc) continue; for (const m of r.shadow[sid]) { des(sc, hitsM(m, A), cabM(m, A)); acc(sc, hitsM(m, B), cabM(m, B)); } }
+  for (const p of T.prevs) if (p.k === k) { p.hits = hitsM(p.m, B); p.cab = cabM(p.m, B) ? 1 : 0; }
+}
+function veredito(n, media, E = E_AC, SD = SD_AC, fmt = f2, oQue = 'a previsão acerta igual a um palpite qualquer') {
+  if (n < 30) return { txt: `Ainda é cedo: só ${n} previsões conferidas. Com menos de 30, qualquer média é sorte pura.`, cls: '' };
+  const mg = 2 * SD / Math.sqrt(n), lo = Math.max(0, E - mg), hi = E + mg;
+  if (media > hi) return { txt: `Acima do esperado: ${fmt(media)} com ${n} extrações (a sorte ficaria entre ${fmt(lo)} e ${fmt(hi)}). Vale acompanhar: pode ser um padrão ou uma boa fase.`, cls: 'pos' };
+  if (media < lo) return { txt: `Abaixo do esperado: ${fmt(media)} com ${n} extrações (a sorte ficaria entre ${fmt(lo)} e ${fmt(hi)}). Também acontece por azar.`, cls: 'neg' };
+  return { txt: `Dentro do esperado para a sorte: ${fmt(media)} com ${n} extrações (a sorte fica entre ${fmt(lo)} e ${fmt(hi)}). Ou seja, até agora ${oQue}.`, cls: '' };
+}
+
+/* ================= teste com o passado ================= */
+async function backtest(s, Kc, k, auto) {
+  if (UI.bt) return false;
+  const D = serieDraws(s), N = D.length; Kc = Math.min(Kc, N - 50); if (Kc < 10) { if (!auto) toast('Preciso de pelo menos 60 extrações nesta série'); return false; }
+  UI.bt = { p: 0, s }; render();
+  const h = new Hist(); for (let i = 0; i < N - Kc; i++) h.add(D[i].p);
+  const sc = {}, pv = { n: 0, soma: 0, cab: 0, h3: 0, max: 0, min: NP }; STRATS.forEach(x => sc[x.id] = emptySc());
+  for (let i = N - Kc; i < N; i++) {
+    const p = D[i].p, P = consenso(h, sc), hp = hitsM(P.m, p);
+    pv.n++; pv.soma += hp; if (cabM(P.m, p)) pv.cab++; if (hp >= 3) pv.h3++; pv.max = Math.max(pv.max, hp); pv.min = Math.min(pv.min, hp);
+    for (const st of STRATS) for (const m of gerar(h, st.id, k, sc)) acc(sc[st.id], hitsM(m, p), cabM(m, p));
+    h.add(p);
+    if (i % 20 === 0) { UI.bt.p = (i - (N - Kc)) / Kc; const b = $('#btp'); if (b) b.style.width = pct(UI.bt.p); await sleep(); }
+  }
+  stOf(s).bt = { K: Kc, k, ts: Date.now(), sc, prev: pv, de: D[N - Kc].d, ate: D[N - 1].d }; save(); UI.bt = null; render(); if (!auto) toast('Teste concluído'); return true;
+}
+const somaSc = (a, b) => { const r = {}; for (const id of IDS) { const x = a[id] || emptySc(), y = b[id] || emptySc(); r[id] = { j: x.j + y.j, s: x.s + y.s, c: x.c + y.c, h: x.h.map((v, i) => v + y.h[i]) }; } return r; };
+// calibração automática: uma vez por série, quando ela tem 300+ extrações e quase nada de placar ao vivo
+async function calibrar(s = serieAtual()) {
+  if (!s || UI.bt) return; const T = stOf(s), D = serieDraws(s);
+  if (T.calib || D.length < 300 || STRATS.reduce((a, x) => a + ((T.score[x.id] || {}).j || 0), 0) > 200) return;
+  toast('⏳ Calibrando o ranking com o passado…', 4000);
+  if (!(await backtest(s, Math.min(1000, D.length - 50), 10, true))) return;
+  T.score = somaSc(T.bt.sc, T.score); T.calib = { n: T.bt.K, ts: Date.now() }; save(); render();
+  toast(`✅ Ranking calibrado automaticamente com ${T.bt.K} extrações`, 4000);
+}
+
+/* ================= teste de uniformidade (qui-quadrado) ================= */
+function lgamma(z) {
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgamma(1 - z);
+  z -= 1; let x = c[0]; for (let i = 1; i < 9; i++) x += c[i] / (z + i); const t = z + 7.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+// gama incompleta regularizada superior Q(a, x)
+function gammaQ(a, x) {
+  if (x <= 0) return 1; const lf = -x + a * Math.log(x) - lgamma(a);
+  if (x < a + 1) { let s = 1 / a, d = s, ap = a; for (let n = 0; n < 1000; n++) { ap++; d *= x / ap; s += d; if (Math.abs(d) < Math.abs(s) * 1e-15) break; } return Math.max(0, 1 - s * Math.exp(lf)); }
+  let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+  for (let i = 1; i < 1000; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-15) break; }
+  return Math.min(1, Math.exp(lf) * h);
+}
+const chi2p = (x, df) => gammaQ(df / 2, x / 2);
+function chi2crit(alpha, df) { let lo = 0, hi = df + 40 * Math.sqrt(2 * df) + 100; for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (chi2p(m, df) > alpha) lo = m; else hi = m; } return (lo + hi) / 2; }
+// poder do teste (aproximação de Patnaik): chance de perceber 1 categoria saindo "fator" vezes mais que o normal
+function poder(N, k, fator, alpha) {
+  const p0 = 1 / k, p1 = p0 * fator, q = (1 - p1) / (k - 1), dlt = (p1 - p0) ** 2 / p0 + (k - 1) * (q - p0) ** 2 / p0, lam = N * dlt, df = k - 1;
+  const c = (df + 2 * lam) / (df + lam), f = (df + lam) ** 2 / (df + 2 * lam);
+  return gammaQ(f / 2, chi2crit(alpha, df) / (2 * c));
+}
+function nPara80(k, fator, alpha) { let lo = 1, hi = 1e7; for (let i = 0; i < 60; i++) { const m = Math.sqrt(lo * hi); if (poder(m, k, fator, alpha) < .8) lo = m; else hi = m; } return hi; }
+function quiq(obs) {
+  const N = obs.reduce((a, b) => a + b, 0), k = obs.length, E = N / k;
+  const X2 = E ? obs.reduce((a, o) => a + (o - E) ** 2 / E, 0) : 0;
+  return { N, k, E, X2, df: k - 1, p: N ? chi2p(X2, k - 1) : 1, res: obs.map(o => E ? (o - E) / Math.sqrt(E) : 0) };
+}
+const fp = p => p < 0.0001 ? '< 0,0001' : p.toLocaleString('pt-BR', { maximumFractionDigits: p < 0.01 ? 4 : 3 });
+
+/* ================= importação ================= */
+async function unzip(buf) {
+  const dv = new DataView(buf); let e = buf.byteLength - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('zip');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const files = {};
+  for (let i = 0; i < n; i++) {
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    files[new TextDecoder().decode(new Uint8Array(buf, p + 46, nl))] = { m: dv.getUint16(p + 10, true), cs: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+    p += 46 + nl + xl + cl;
+  }
+  return {
+    names: Object.keys(files),
+    async read(name) {
+      const f = files[name]; if (!f) return null;
+      const st = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true), data = new Uint8Array(buf, st, f.cs);
+      if (f.m === 0) return new TextDecoder().decode(data);
+      // limite contra "bomba zip": para de descompactar depois de 80 MB
+      const rd = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let tot = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; tot += value.length; if (tot > 80e6) { rd.cancel(); throw new Error('grande demais'); } parts.push(value); }
+      return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+    }
+  };
+}
+async function xlsxRows(buf) {
+  const z = await unzip(buf), P = new DOMParser();
+  const ssx = await z.read('xl/sharedStrings.xml'); const ss = [];
+  if (ssx) for (const si of P.parseFromString(ssx, 'application/xml').getElementsByTagName('si')) ss.push(Array.from(si.getElementsByTagName('t')).map(t => t.textContent).join(''));
+  const sheet = z.names.filter(n => /^xl\/worksheets\/sheet\d*\.xml$/.test(n)).sort((a, b) => parseInt(a.replace(/\D/g, '')) - parseInt(b.replace(/\D/g, '')))[0];
+  const doc = P.parseFromString(await z.read(sheet), 'application/xml'); const rows = [];
+  for (const r of doc.getElementsByTagName('row')) {
+    const vals = [];
+    for (const c of r.getElementsByTagName('c')) {
+      const ref = c.getAttribute('r') || ''; let col = 0; for (const ch of ref.replace(/\d/g, '')) col = col * 26 + ch.charCodeAt(0) - 64;
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+      const val = t === 's' ? ss[+v?.textContent] : t === 'inlineStr' ? Array.from(c.getElementsByTagName('t')).map(x => x.textContent).join('') : v?.textContent;
+      if (col) vals[col - 1] = val; else vals.push(val);
+    }
+    rows.push(Array.from(vals, x => x ?? ''));
+  }
+  return rows;
+}
+// cada linha vira uma lista de células: ";" ou tab ou "|" separam colunas; com 6+ vírgulas, a vírgula também; senão, espaços
+function textCells(l) {
+  if (/[;\t|]/.test(l)) return l.split(/[;\t|]/).map(x => x.trim()).filter(Boolean);
+  if ((l.match(/,/g) || []).length >= 6) return l.split(',').map(x => x.trim()).filter(Boolean);
+  return l.split(/\s+/).filter(Boolean);
+}
+// linha de CSV/planilha/colagem: data + banca + extração + 5 milhares (6º e 7º prêmios são ignorados)
+function linhaParaExtracao(cells, padB) {
+  const v = cells.map(x => String(x ?? '').trim()).filter(x => x !== '');
+  let i = -1, d = null; for (let j = 0; j < v.length; j++) { d = parseDataTok(v[j], j === 0); if (d) { i = j; break; } }
+  if (i < 0) return null;
+  const txt = [], num = [];
+  for (const s of v.slice(i + 1)) { if (/^\d{1,6}$/.test(s)) { if (num.length < NP) num.push(+s % 10000); } else if (/[A-Za-zÀ-ÿ]/.test(s) && !num.length) txt.push(s); }
+  if (num.length < NP) return { erro: 'menos de 5 milhares' };
+  let b, e; if (txt.length >= 2) { b = txt[0]; e = txt.slice(1).join(' '); } else if (txt.length === 1) { b = padB; e = txt[0]; } else return { erro: 'sem banca/extração' };
+  [b, e] = normBE(b, e); if (!b) return { erro: 'sem banca (preencha a banca padrão)' }; if (!e) return { erro: 'sem extração' };
+  return { d, b, e, p: num };
+}
+// texto copiado de sites de resultado (ex.: Deu no Poste): cabeçalho "Sorteio das 9 horas…", uma data e linhas "1º | 1680 | Peru (20)"
+function blocosSite(linhas, padB) {
+  const out = [], avisos = []; let data = null, hora = null, banca = padB, pr = {};
+  const fecha = () => { if (data && hora != null && [0, 1, 2, 3, 4].every(i => pr[i] != null)) { const [b, e] = normBE(banca, pad2(hora) + 'H'); if (b) out.push({ d: data, b, e, p: [0, 1, 2, 3, 4].map(i => pr[i]) }); else avisos.push('sem banca'); } pr = {}; };
+  for (const raw of linhas) {
+    const l = raw.trim(); if (!l) continue; const sa = semAcento(l).toUpperCase();
+    if (!padB && /^(RESULTADO\s+)?JOGO DO BICHO\b/.test(sa)) banca = /DEU NO POSTE|RIO DE JANEIRO/.test(sa) ? 'RJ' : sa.replace(/^(RESULTADO\s+)?JOGO DO BICHO\s*/, '').replace(/\bDE HOJE\b.*/, '');
+    const hm = sa.match(/(?:SORTEIO|EXTRACAO|RESULTADO|HORARIO)[^0-9]{0,15}(\d{1,2})\s*(?:H\b|HS\b|HORAS?\b|:\d{2})/);
+    if (hm) { fecha(); hora = clamp(+hm[1], 0, 23); }
+    const dm = l.match(/(\d{2}\/\d{2}\/\d{4})/); if (dm && !/^\s*\d{1,2}\s*[º°oª]/.test(l)) { const x = isoDeBR(dm[1]); if (x) { if (Object.keys(pr).length) fecha(); data = x; } }
+    const pm = l.match(/^\s*(\d{1,2})\s*[º°oª]?\s*(?:pr[eê]mio)?\s*[|:;\-–]?\s*(\d{3,6})\b(.*)$/i);
+    if (pm && +pm[1] >= 1 && +pm[1] <= NP) {
+      const k = +pm[1] - 1, m = +pm[2] % 10000, gm = pm[3].match(/\((\d{1,2})\)/) || pm[3].match(/^\s*[|;\-–]?\s*(\d{1,2})\b/);
+      if (gm && +gm[1] !== grupo(m)) avisos.push(`${pm[1]}º prêmio ${pad4(m)}: o grupo escrito (${gm[1]}) não bate com a milhar (${grupo(m)})`);
+      pr[k] = m; if (k === NP - 1) fecha();
+    }
+  }
+  fecha(); return { ok: out, avisos };
+}
+function textoParaExtracoes(txt) {
+  txt = String(txt || '').replace(/<\/tr>/gi, '\n').replace(/<\/t[dh]>/gi, ' | ').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
+  const linhas = txt.split(/\r?\n/), ok = [], bad = [];
+  linhas.forEach((l, i) => { const x = linhaParaExtracao(textCells(l), S.padB); if (x && !x.erro) ok.push(x); else if (x && x.erro) bad.push({ i: i + 1, erro: x.erro }); });
+  const B = blocosSite(linhas, S.padB);
+  // se o texto tem blocos de site, eles valem mais que as linhas soltas
+  if (B.ok.length && B.ok.length >= ok.length) return { ok: B.ok, bad: [], avisos: B.avisos };
+  return { ok, bad, avisos: [] };
+}
+const resumoImport = (r, x) => `${r.add} extração(ões) nova(s)` + (r.conflito ? ` · ⚠️ ${r.conflito} diferente(s) do que já existia (mantive o antigo)` : '') + (x && x.bad && x.bad.length ? ` · ${x.bad.length} linha(s) ignorada(s): ${x.bad.slice(0, 3).map(b => `linha ${b.i} (${b.erro})`).join(', ')}` : '') + (x && x.avisos && x.avisos.length ? ` · ⚠️ ${x.avisos[0]}` : '');
+function mergeDraws(list, oficial) {
+  const have = dmap(), toc = new Set(); let add = 0, conflito = 0, corr = 0;
+  for (const x of list) {
+    const k = keyDe(x), y = have.get(k);
+    if (!y) { const d = { d: x.d, b: x.b, e: x.e, p: x.p.slice() }; if (x.c) d.c = x.c; if (oficial) d.o = true; S.draws.push(d); have.set(k, d); add++; toc.add(serieDe(d)); continue; }
+    if (y.p.join() !== x.p.join()) { if (oficial) { reconfere(serieDe(y), k, y.p, x.p); y.p = x.p.slice(); y.corr = true; corr++; toc.add(serieDe(y)); } else conflito++; }
+    if (oficial) { y.o = true; if (x.c && !y.c) y.c = x.c; }
+  }
+  _V++;
+  if (!S.serie && toc.size) S.serie = [...toc][0];
+  for (const s of toc) avanca(s);
+  save(); setTimeout(() => calibrar(), 300);
+  if (corr) toast(`⚠️ ${corr} resultado(s) estava(m) diferente(s) do oficial e foi(ram) corrigido(s)`, 6000);
+  return { add, conflito, corr, series: [...toc] };
+}
+async function importFile(f) {
+  try {
+    if (f.size > 30e6) return toast('Arquivo grande demais');
+    const buf = await f.arrayBuffer(), u = new Uint8Array(buf);
+    const txt = (u[0] === 0x50 && u[1] === 0x4b) ? null : new TextDecoder('utf-8').decode(u);
+    if (txt && txt.trim().startsWith('{')) return restore(txt);
+    let x; if (txt === null) { const rows = await xlsxRows(buf), ok = [], bad = []; rows.forEach((r, i) => { const v = linhaParaExtracao(r, S.padB); if (v && !v.erro) ok.push(v); else if (v && v.erro) bad.push({ i: i + 1, erro: v.erro }); }); x = { ok, bad }; } else x = textoParaExtracoes(txt);
+    if (!x.ok.length) return toast('Não achei extrações nesse arquivo (preciso da data, banca, extração e 5 milhares)', 5000);
+    const r = mergeDraws(x.ok); if (r.series.length) S.serie = r.series[0]; save(); toast(resumoImport(r, x), 6000); render();
+  } catch (e) { console.error(e); toast('Não consegui ler esse arquivo'); }
+}
+function importText() {
+  const t = $('#pasteD').value, x = textoParaExtracoes(t);
+  if (!x.ok.length) return toast('Não achei extrações no texto. Veja os formatos na ajuda (?)', 4000);
+  const r = mergeDraws(x.ok); if (r.series.length) S.serie = r.series[0]; save(); $('#pasteD').value = ''; toast(resumoImport(r, x), 6000); render();
+}
+function addManual() {
+  const d = parseDataTok($('#mD').value), [b, e] = normBE($('#mB').value || S.padB, $('#mE').value), p = [0, 1, 2, 3, 4].map(i => $('#mP' + i).value.trim());
+  if (!d) return toast('Data inválida'); if (!b || !e) return toast('Preencha a banca e a extração');
+  if (p.some(x => !/^\d{1,4}$/.test(x))) return toast('Cada prêmio precisa de 1 a 4 algarismos');
+  const r = mergeDraws([{ d, b, e, p: p.map(Number) }]); S.serie = b + '|' + e; save();
+  toast(r.add ? 'Extração adicionada' : r.conflito ? '⚠️ Já existia uma extração com essa data e série, com números diferentes (mantive a antiga)' : 'Essa extração já estava salva', 4000); render();
+}
+
+/* ================= Loteria Federal automática (internet) ================= */
+const FONTES = [
+  { nome: 'Caixa', url: c => 'https://servicebus2.caixa.gov.br/portaldeloterias/api/federal/' + (c || '') },
+  { nome: 'Comunidade', url: c => 'https://loteriascaixa-api.herokuapp.com/api/federal/' + (c || 'latest') }
+];
+async function getJSON(url, ms = 12000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(url, { signal: ac.signal, cache: 'no-store', headers: { Accept: 'application/json' } }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+// os 5 bilhetes da Federal (1º ao 5º prêmio); a milhar do bicho são os 4 últimos algarismos de cada um
+function normalizaFed(j) {
+  if (!j || typeof j !== 'object') return null;
+  const c = Math.trunc(+(j.numero ?? j.concurso)), dz = j.listaDezenas ?? j.dezenas ?? j.dezenasSorteadasOrdemSorteio;
+  if (!(c > 0) || !Array.isArray(dz) || dz.length < NP) return null;
+  const p = dz.slice(0, NP).map(x => String(x ?? '').replace(/\D/g, '')).map(s => s && s.length <= 7 ? +s % 10000 : NaN);
+  if (p.some(v => !Number.isInteger(v))) return null;
+  const d = isoDeBR(j.dataApuracao ?? j.data); if (!d) return null;
+  const pc = +(j.numeroConcursoProximo ?? j.proximoConcurso ?? (c + 1));
+  return { c, d, b: 'CAIXA', e: 'FEDERAL', p, prox: { c: Number.isFinite(pc) ? pc : c + 1, d: isoDeBR(j.dataProximoConcurso ?? j.dataProxConcurso) } };
+}
+const errTxt = e => e && e.name === 'AbortError' ? 'tempo esgotado' : /Failed to fetch|NetworkError|Load failed|fetch/i.test(String(e && e.message)) ? 'bloqueado pelo navegador (CORS) ou sem internet' : String((e && e.message) || e || 'erro');
+async function tentaFonte(f, c) {
+  const t0 = performance.now();
+  try { const r = normalizaFed(await getJSON(f.url(c))); if (!r) throw new Error('resposta sem os 5 prêmios'); return { ok: true, ms: Math.round(performance.now() - t0), c: r.c, r }; }
+  catch (e) { return { ok: false, ms: Math.round(performance.now() - t0), erro: errTxt(e) }; }
+}
+function gravaDiag(nome, d) { S.diag = S.diag || {}; S.diag[nome] = { ok: d.ok, ms: d.ms, c: d.c || 0, erro: d.ok ? '' : String(d.erro || '').slice(0, 160), ts: Date.now() }; }
+async function buscaConcurso(c, diag) {
+  let err; for (const f of FONTES) { const d = await tentaFonte(f, c); if (diag) gravaDiag(f.nome, d); if (d.ok) return { ...d.r, src: f.nome }; err = d.erro; }
+  throw new Error(err || 'sem resposta');
+}
+async function testarFontes() {
+  if (UI.testando) return; UI.testando = true; render();
+  const res = await Promise.all(FONTES.map(f => tentaFonte(f)));
+  res.forEach((d, i) => gravaDiag(FONTES[i].nome, d)); save(); UI.testando = false; render();
+  toast(res.map((d, i) => `${FONTES[i].nome}: ${d.ok ? '✅' : '❌'}`).join(' · '), 3500);
+}
+let sincronizando = false;
+async function sincronizar(manual) {
+  const temFed = serieDraws(FED).length > 0;
+  if (sincronizando || (!manual && (!temFed || (S.sync && S.sync.ok && Date.now() - S.sync.ts < 10 * 60e3)))) return;
+  sincronizando = true; if (manual) toast('Buscando a Loteria Federal…');
+  try {
+    const ult = await buscaConcurso(undefined, true); S.prox = ult.prox;
+    if (!temFed) { S.sync = { ts: Date.now(), ok: true, src: ult.src, c: ult.c }; save(); if (manual) toast('Ainda sem histórico da Federal: toque em "Baixar histórico completo"', 4000); return; }
+    // preenche buracos depois do último concurso conhecido (até 30)
+    const D = serieDraws(FED), lastC = Math.max(0, ...D.map(d => d.c || 0)), novos = [];
+    if (lastC) for (let c = Math.max(lastC + 1, ult.c - 30); c < ult.c; c++) { try { novos.push(await buscaConcurso(c)); } catch (e) {} }
+    novos.push(ult);
+    const r = mergeDraws(novos, true); S.sync = { ts: Date.now(), ok: true, src: ult.src, c: ult.c }; save();
+    if (r.add) toast(`Federal ${ult.c} chegou (${br(ult.d)})`); else if (manual) toast(`Tudo em dia: último é o ${ult.c}`);
+  } catch (e) {
+    S.sync = { ts: Date.now(), ok: false }; save();
+    if (manual) toast('Não consegui buscar. Cole o resultado em Ajustes.');
+  } finally { sincronizando = false; render(); }
+}
+async function baixarHistorico() {
+  toast('Baixando o histórico da Federal… pode levar alguns segundos', 4000);
+  try {
+    const arr = await getJSON('https://loteriascaixa-api.herokuapp.com/api/federal', 60000);
+    const list = (Array.isArray(arr) ? arr : []).map(normalizaFed).filter(Boolean);
+    if (list.length < 100) throw new Error('poucos dados');
+    const r = mergeDraws(list, true); S.serie = FED; save(); toast(`${r.add} extrações da Federal adicionadas`, 3500); render();
+  } catch (e) { toast('Não deu para baixar agora. Tente "Testar as duas fontes" ou importe um CSV.', 4000); }
+}
+const hora2 = ts => new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const syncTxt = () => !S.sync ? 'Ainda não buscou.' : S.sync.ok ? `Última busca: ${hora2(S.sync.ts)} · fonte: ${esc(S.sync.src)}` : `Última tentativa falhou (${hora2(S.sync.ts)}). Sem internet ou a fonte está fora do ar.`;
+
+/* ================= repositório (GitHub Action) ================= */
+// a Action grava dados/bicho.json no mesmo site do app (GitHub Pages): a CSP já permite ('self'), sem abrir para mais ninguém
+const REPO_URL = 'dados/bicho.json';
+function validaExt(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  const NM = /^[A-Z0-9 ._-]{1,20}$/; if (!NM.test(x.b) || !NM.test(x.e)) return null; // o coletor só grava nomes limpos; qualquer outra coisa é recusada
+  const d = okISO(x.d), [b, e] = normBE(x.b, x.e), p = Array.isArray(x.p) ? x.p : [];
+  if (!d || !b || !e || p.length !== NP || !p.every(v => Number.isInteger(v) && v >= 0 && v <= 9999)) return null;
+  return { d, b, e, p: p.slice() };
+}
+let buscandoRepo = false;
+async function sincronizarRepo(manual) {
+  if (buscandoRepo || location.protocol === 'file:' || (!manual && S.repo && Date.now() - S.repo.ts < 10 * 60e3)) return;
+  buscandoRepo = true; const t0 = performance.now(); if (manual) toast('Buscando o arquivo do repositório…');
+  try {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000); let txt;
+    try {
+      const r = await fetch(REPO_URL, { signal: ac.signal, cache: 'no-store', credentials: 'omit', redirect: 'error' });
+      if (r.status === 404) throw new Error('arquivo ainda não existe (a Action já rodou?)');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      txt = await r.text();
+    } finally { clearTimeout(tm); }
+    if (txt.length > 20e6) throw new Error('arquivo grande demais');
+    const o = JSON.parse(txt);
+    if (!o || o.versao !== 1 || !Array.isArray(o.extracoes)) throw new Error('formato desconhecido');
+    const ok = o.extracoes.slice(0, 200000).map(validaExt).filter(Boolean), ruins = Math.min(o.extracoes.length, 200000) - ok.length;
+    const r = ok.length ? mergeDraws(ok) : { add: 0, conflito: 0 };
+    S.repo = { ts: Date.now(), ok: true, ms: Math.round(performance.now() - t0), n: ok.length, add: r.add, gerado: typeof o.gerado === 'string' ? o.gerado.slice(0, 30) : '', erro: ruins ? `${ruins} linha(s) inválida(s) ignorada(s)` : '' }; save();
+    if (r.add) toast(`📦 ${r.add} extração(ões) nova(s) do repositório` + (r.conflito ? ` · ⚠️ ${r.conflito} diferente(s) do que já existia (mantive o antigo)` : ''), 4000);
+    else if (manual) toast('Repositório: nada novo');
+  } catch (e) {
+    S.repo = { ts: Date.now(), ok: false, ms: Math.round(performance.now() - t0), n: 0, add: 0, gerado: '', erro: errTxt(e) }; save();
+    if (manual) toast('Não consegui ler o repositório: ' + errTxt(e), 4000);
+  } finally { buscandoRepo = false; render(); }
+}
+function repoCard() {
+  const R = S.repo;
+  return `<div class="card"><h2>📦 Bancas pelo repositório</h2><p class="mu" style="margin-top:0">Se a GitHub Action estiver ligada, ela coleta os resultados das bancas configuradas e grava <b>dados/bicho.json</b> no mesmo site do app. O app lê esse arquivo sozinho ao abrir, confere cada número e nunca troca uma extração que já tinha.</p>
+    <div class="diag"><div class="row sp"><b>dados/bicho.json</b><span class="pill ${R ? (R.ok ? 'ok' : 'bad') : ''}">${R ? (R.ok ? '✅ lido' : '❌ falhou') : '– não lido'}</span></div>
+    ${R ? `<div class="mu">${hora2(R.ts)} · ${R.ms} ms${R.ok ? ` · ${int(R.n)} extrações no arquivo · ${R.add} nova(s)${R.gerado ? ` · gerado em ${esc(R.gerado.slice(0, 16).replace('T', ' '))}` : ''}` : ''}</div>${R.erro ? `<div class="mu ${R.ok ? '' : 'neg'}" style="font-size:12.5px">${R.ok ? '⚠️ ' : 'Erro: '}${esc(R.erro)}</div>` : ''}` : ''}</div>
+    <button class="btn sec" style="margin-top:10px" onclick="sincronizarRepo(true)">Buscar agora</button></div>`;
+}
+
+/* ================= interface ================= */
+const UI = { tab: 'inicio', numModo: 'b', numPos: -1, numJ: 'todos', testeJ: 'todas', bt: null, apagar: null, zConf: null, testando: false, stOpen: {}, jsub: 'gerar', mod: 'grupo', coloc: 'cab', modo: 'equil', aberto: {}, alvo: null, confSel: null, confRes: ['', '', '', '', ''], ultConf: null, limConf: null, pastaF: 'todas', btMod: 'grupo', btColoc: 'cab', btNum: '16' };
+const ICONS = {
+  inicio: '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6L3.3 9.2l6.1-.6z"/>',
+  jogar: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/>',
+  numeros: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
+  teste: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M7.5 15h9"/>',
+  ranking: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
+  ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
+};
+const TABS = [['inicio', 'Início'], ['jogar', 'Jogar'], ['numeros', 'Números'], ['teste', 'Teste'], ['ranking', 'Ranking'], ['ajustes', 'Ajustes']];
+function nav() { $('#nav').innerHTML = TABS.map(([id, n]) => `<button class="${UI.tab === id ? 'on' : ''}" onclick="go('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>${n}</button>`).join(''); }
+// botão voltar do celular: cada aba entra no histórico; voltar leva à aba anterior e, no Início, fecha o app
+const ABAS = ['inicio', 'jogar', 'numeros', 'teste', 'ranking', 'ajustes', 'ajuda'];
+function go(t, doVoltar) {
+  if (!doVoltar && t !== UI.tab) {
+    try { const n = history.state?.n || 0; if (t === 'inicio') { if (n) { history.go(-n); return; } } else history.pushState({ n: n + 1 }, '', '#' + t); } catch (e) { /* prévia/iframe sem histórico: só troca a aba */ }
+  }
+  UI.tab = t; render(); scrollTo(0, 0);
+}
+addEventListener('popstate', () => { const t = location.hash.slice(1); go(ABAS.includes(t) ? t : 'inicio', true); });
+async function copiar(t) { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch (e) { toast('Não deu para copiar'); } }
+const cor = t => `rgba(${Math.round(30 + 40 * t)},${Math.round(105 + 100 * t)},${Math.round(125 + 60 * t)},${.12 + .62 * t})`;
+const semDados = () => `<div class="card"><p class="mu" style="margin:0">Ainda sem extrações. Vá em <b>Ajustes</b> para baixar a Loteria Federal ou importar uma banca.</p></div>`;
+function serieBar() {
+  const L = listaSeries(), s = serieAtual();
+  return `<div class="card" style="padding:12px 16px"><label class="f" style="margin-top:0">Série em estudo (banca · extração) — uma por vez, sem misturar</label><select onchange="setSerie(this.value)">${L.map(([k, n]) => `<option value="${esc(k)}" ${k === s ? 'selected' : ''}>${serieNome(k)} · ${n} extrações</option>`).join('')}</select></div>`;
+}
+function setSerie(v) { if (listaSeries().some(([k]) => k === v)) { S.serie = v; save(); render(); setTimeout(() => calibrar(v), 300); } }
+function tabelaPremios(p, mask) { return p.map((m, i) => { const g = grupo(m), hit = mask && (mask & bit(g)); return `<div class="prz ${hit ? 'hit' : ''}"><b>${i + 1}º</b><span class="mil">${pad4(m)}</span><span>${EMO[g]} ${BICHOS[g]}</span><span class="mu">gr. ${pad2(g)} · dz. ${pad2(m % 100)}</span></div>`; }).join(''); }
+
+function vInicio() {
+  if (!S.draws.length) return `<div class="card"><h2>Bem-vindo 👋</h2>
+    <p class="mu">O Bicho Stats Lab é <b>só de estudo estatístico</b>: frequência, atrasos, um teste para ver se os sorteios parecem honestos e uma corrida entre "estratégias" para mostrar, com números de verdade, que nenhuma ganha da sorte. A aba <b>Jogar</b> simula apostas (modalidades, pasta fechada e conferência) só para organizar e ver a conta honesta — sem apostar de verdade.</p>
+    <ol class="steps"><li>Toque em <b>Baixar a Loteria Federal</b> (oficial, da Caixa, milhares de extrações).</li><li>Para outra banca, vá em <b>Ajustes</b> e importe um CSV ou cole o texto copiado de um site de resultados.</li></ol>
+    <button class="btn" onclick="baixarHistorico()">Baixar a Loteria Federal</button>
+    <button class="btn sec" style="margin-top:8px" onclick="go('ajustes')">Importar outra banca</button></div>`;
+  const s = serieAtual();
+  let h = serieBar();
+  if (s === FED) h += `<div class="card" style="padding:12px 16px"><div class="row sp" style="flex-wrap:nowrap"><span class="mu">${syncTxt()}${S.prox && S.prox.d ? `<br>📅 Próxima extração: <b style="color:var(--tx)">${br(S.prox.d)}</b> (concurso ${S.prox.c})` : ''}</span><button class="btn sm" onclick="sincronizar(true)">Buscar</button></div></div>`;
+  return h + ultimoCard(s) + prevCard(s);
+}
+function ultimoCard(s) {
+  const d = serieDraws(s).at(-1); if (!d) return '';
+  const p = stOf(s).prevs.find(x => x.k === keyDe(d));
+  return `<div class="card ultcard"><div class="row sp"><h2 style="margin:0">🎱 Último resultado</h2><span class="pill ac">${br(d.d)}</span></div>
+    <p class="mu" style="margin:6px 0 8px">${serieNome(s)}${d.c ? ` · concurso ${d.c}` : ''}${d.o ? ' · ✔️ oficial' : ' · importado/digitado'}</p>
+    ${d.corr ? `<div class="note" style="margin:0 0 10px;color:var(--warn)">⚠️ Este resultado estava diferente do oficial e foi corrigido. O ranking e a previsão foram conferidos de novo.</div>` : ''}
+    ${tabelaPremios(d.p, p ? p.m : 0)}
+    ${p ? `<p class="mu" style="margin:10px 0 0">🔮 A previsão travada para esta extração acertou <b style="color:var(--tx)">${p.hits} de 5</b> prêmios${p.cab ? ' e pegou a cabeça' : ''} (em dourado). Na sorte, a média é ${f2(E_AC)}.</p>` : ''}</div>`;
+}
+function prevCard(s) {
+  const T = stOf(s), D = serieDraws(s);
+  if (D.length < 30) return `<div class="card prevcard"><h2>🔮 Previsão</h2><p class="mu" style="margin:0">Preciso de pelo menos 30 extrações desta série para prever (tem ${D.length}).</p></div>`;
+  const p = T.prevs.find(x => x.hits == null); if (!p) return '';
+  const h = hist(s), P = consenso(h, T.score), mx = Math.max(...P.pts.slice(1)), mn = Math.min(...P.pts.slice(1));
+  const viva = T.prevs.filter(x => x.hits != null), nv = viva.length, mv = nv ? viva.reduce((a, x) => a + x.hits, 0) / nv : 0, V = veredito(nv, mv);
+  const tc = nv ? viva.reduce((a, x) => a + (x.cab || 0), 0) / nv : 0, VC = veredito(nv, tc, QJ, SD_CAB, pct, 'a previsão pega a cabeça igual a um chute');
+  const bt = T.bt && T.bt.prev, Vb = bt ? veredito(bt.n, bt.soma / bt.n) : null, ps = prevStatus(T);
+  const cell = g => { const t = (P.pts[g] - mn) / ((mx - mn) || 1), on = p.m & bit(g); return `<div style="background:${cor(t)};${on ? 'outline:2px solid #dcc6ff' : ''}"><b>${EMO[g]}</b><span>${BICHOS[g]}</span><span>${P.ordem.indexOf(g) + 1}º</span></div>`; };
+  const regra = T.hora != null ? `com data depois de ${br(p.after)} e sorteada depois da trava (mesmo dia só se a trava foi antes das ${T.hora}h)` : `com data depois de ${br(p.after)} e de um dia depois da trava (defina o horário da extração em Ajustes para valer no mesmo dia)`;
+  return `<div class="card prevcard"><div class="row sp"><h2 style="margin:0">🔮 Previsão da próxima extração</h2><span class="pill pv">não é o resultado real</span></div>
+    <p class="mu" style="margin:8px 0 12px">É um palpite feito pela votação das estratégias. O sorteio não sabe dele: a chance de cada bicho continua 4% por prêmio.</p>
+    <div class="chips">${toGs(p.m).map(g => chip(g, 'pv')).join('')}</div>
+    <h3>Na beirada</h3><div class="chips">${p.b.map(g => chip(g)).join('')}</div>
+    <p class="mu" style="margin:10px 0 0">🔒 Travada em ${hora2(p.ts)}. Vale para a primeira extração desta série ${regra}.</p>
+    <details style="margin-top:12px"><summary class="mu">▸ Mapa de força dos 25 bichos (votação de agora)</summary><p class="mu">Quanto mais forte a cor, mais pontos na votação. Os com contorno estão na previsão travada.</p><div class="heat">${Array.from({ length: NB }, (_, i) => cell(i + 1)).join('')}</div></details>
+    <details style="margin-top:8px"><summary class="mu">▸ Quem votou e com que peso</summary>${VOTANTES.map(id => `<div class="row sp" style="padding:5px 0;border-top:1px solid var(--line)"><span>${SN(id)}</span><b>peso ${p.pesos[id] || 2}</b></div>`).join('')}<p class="mu">Peso 3 = a melhor das três no ranking, 2 = a do meio, 1 = a pior. Sem ranking ainda, todas valem 2.</p></details></div>
+  <div class="card"><h2>📈 Placar da previsão</h2>
+    <div class="stats"><div class="stat"><b>${nv}</b><span>conferidas</span></div><div class="stat"><b>${nv ? f2(mv) : '–'}</b><span>média de acertos</span></div><div class="stat"><b>${f2(E_AC)}</b><span>média da sorte</span></div></div>
+    <p class="${V.cls}" style="font-size:14px;margin:12px 0 0">${V.txt}</p>
+    ${ps.ok ? `<div class="note" style="color:var(--ok)">🔓 A previsão provou ao vivo que acerta acima da sorte (${ps.n} previsões, média ${f3(ps.med)} &gt; ${f3(ps.lim)}). A "Em volta da previsão" já pode liderar o ranking.</div>`
+      : `<div class="note">🔒 Para sair da observação: tem <b>${Math.min(ps.n, PREV_MIN)} de ${PREV_MIN}</b> previsões conferidas${ps.n > PREV_MIN ? ` (${ps.n} no total)` : ''}; média hoje <b>${ps.n ? f3(ps.med) : '–'}</b>, precisa passar de <b>${f3(ps.lim)}</b>.</div>`}
+    <h3>👑 Cabeça (1º prêmio)</h3><div class="stats"><div class="stat"><b>${nv ? viva.reduce((a, x) => a + (x.cab || 0), 0) : '–'}</b><span>cabeças certas</span></div><div class="stat"><b>${nv ? pct(tc) : '–'}</b><span>taxa</span></div><div class="stat"><b>${pct(QJ)}</b><span>taxa da sorte</span></div></div>
+    <p class="${VC.cls}" style="font-size:14px;margin:10px 0 0">${VC.txt}</p>
+    ${bt ? `<h3>No teste com o passado (${bt.n} extrações)</h3><p style="font-size:14px;margin:0">Média ${f2(bt.soma / bt.n)} · 3+ acertos em ${pct(bt.h3 / bt.n)} (sorte ${pct(P3)}) · cabeça em ${pct(bt.cab / bt.n)} · melhor ${bt.max} · pior ${bt.min}</p><p class="${Vb.cls}" style="font-size:13px;margin:6px 0 0">${Vb.txt}</p>` : `<p class="mu" style="margin:10px 0 0">Rode o teste em <b>Ranking</b> para ver como a previsão teria ido no passado.</p>`}
+    ${nv ? `<h3>Últimas previsões</h3>${viva.slice(-10).reverse().map(x => { const d = dmap().get(x.k); return `<details class="hist"><summary class="row sp"><span><b>${d ? br(d.d) : '?'}</b></span><span><span class="pill ${x.hits >= 3 ? 'ok' : ''}">${x.hits} de 5</span> <span class="pill ${x.cab ? 'ok' : ''}">cabeça ${x.cab ? '✓' : '✗'}</span></span></summary><div class="chips" style="margin:8px 0">${toGs(x.m).map(g => chip(g, d && d.p.some(m => grupo(m) === g) ? 'hit' : '')).join('')}</div>${d ? tabelaPremios(d.p, x.m) : ''}</details>`; }).join('')}` : ''}</div>`;
+}
+
+function vNumeros() {
+  if (!S.draws.length) return semDados();
+  const s = serieAtual(), h = hist(s), J = S.cfg.janela, all = UI.numJ === 'todos', pos = UI.numPos < 0 ? null : UI.numPos, n = all ? h.n : Math.min(J, h.n), porPr = n * (pos == null ? NP : 1);
+  const seg = (k, opts, cur) => `<div class="seg">${opts.map(([v, t]) => `<button class="${cur === v ? 'on' : ''}" onclick="UI.${k}=${JSON.stringify(v).replace(/"/g, "'")};render()">${t}</button>`).join('')}</div>`;
+  let html = serieBar() + `<div class="card">${seg('numModo', [['b', '🐾 Bichos'], ['d', '🔢 Dezenas']], UI.numModo)}${seg('numPos', [[-1, 'Todos'], [0, '1º'], [1, '2º'], [2, '3º'], [3, '4º'], [4, '5º']], UI.numPos)}${seg('numJ', [['todos', `Todas (${h.n})`], ['rec', `Últimas ${J}`]], UI.numJ)}`;
+  if (UI.numModo === 'b') {
+    const cnt = all ? (pos == null ? h.cnt : h.cp[pos]) : h.recentCount(J, pos), fr = cnt.slice(1).map(c => porPr ? c / porPr : 0), mn = Math.min(...fr), mx = Math.max(...fr);
+    html += `<div class="heat">${fr.map((f, i) => `<div style="background:${cor((f - mn) / ((mx - mn) || 1))}"><b>${EMO[i + 1]}</b><span>${BICHOS[i + 1]}</span><span>${pct(f)}</span><span>atr. ${h.atraso(i + 1, pos)}</span></div>`).join('')}</div>
+      <p class="mu" style="margin:10px 0 0">% = em quantos prêmios ${pos == null ? '(dos 5)' : `(só o ${pos + 1}º)`} o bicho saiu. O esperado para qualquer bicho é <b>${pct(PB)}</b>. Atr. = extrações seguidas sem sair ${pos == null ? 'em nenhum dos 5 prêmios' : `no ${pos + 1}º prêmio`}; na sorte, o atraso médio é ≈ ${f2(pos == null ? ATR_ANY : ATR_POS).replace(/,00$/, '')}.</p>`;
+    const at = Array.from({ length: NB }, (_, i) => i + 1).sort((a, b) => h.atraso(b, pos) - h.atraso(a, pos)).slice(0, 5);
+    html += `<h3>Mais atrasados agora</h3>${at.map(g => `<div class="row sp" style="padding:5px 0;border-top:1px solid var(--line)"><span>${EMO[g]} ${BICHOS[g]} <span class="mu">(${pad2(g)})</span></span><b>${h.atraso(g, pos)} extrações</b></div>`).join('')}
+      <p class="mu" style="margin:8px 0 0">Atraso não é "dívida": a chance do próximo sorteio é a mesma para todos.</p>`;
+  } else {
+    const cnt = all ? (pos == null ? h.dz : h.dp[pos]) : h.recentDez(J, pos), fr = cnt.map(c => porPr ? c / porPr : 0), mn = Math.min(...fr), mx = Math.max(...fr);
+    html += `<div class="heat d10">${fr.map((f, d) => `<div style="background:${cor((f - mn) / ((mx - mn) || 1))}"><b>${pad2(d)}</b><span>${(f * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</span></div>`).join('')}</div>
+      <p class="mu" style="margin:10px 0 0">Números = % dos prêmios ${pos == null ? '(dos 5)' : `(só o ${pos + 1}º)`} com essa dezena final. O esperado é <b>1%</b>. Com poucas extrações, as dezenas balançam muito: com ${int(porPr)} prêmios, cada uma deveria aparecer ≈ ${f2(porPr / 100)} vezes.</p>`;
+  }
+  return html + `</div>`;
+}
+
+function vTeste() {
+  if (!S.draws.length) return semDados();
+  const s = serieAtual(), D = serieDraws(s), J = UI.testeJ, ds = J === 'todas' ? D : D.slice(-J), h = new Hist(); ds.forEach(d => h.add(d.p));
+  const n = h.n, PS = [0, 1, 2, 3, 4];
+  const T = [{ nome: 'Bichos · 5 prêmios juntos', obs: h.cnt.slice(1), t: 'b', jt: 1 }, ...PS.map(k => ({ nome: `Bichos · ${k + 1}º prêmio`, obs: h.cp[k].slice(1), t: 'b' })),
+    { nome: 'Dezenas · 5 prêmios juntos', obs: h.dz.slice(), t: 'd', jt: 1 }, ...PS.map(k => ({ nome: `Dezenas · ${k + 1}º prêmio`, obs: h.dp[k].slice(), t: 'd' }))];
+  const M = T.length, aB = 0.05 / M;
+  const R = T.map(t => { const q = quiq(t.obs), fator = t.t === 'b' ? 1.25 : 1.5; let v;
+    if (q.E < 5) v = { txt: '⏳ poucos dados', cls: '' }; else if (q.p < aB) v = { txt: '⚠️ tem desvio', cls: 'bad' }; else if (q.p < 0.05) v = { txt: '🟡 desvio fraco', cls: 'wn' }; else v = { txt: '✅ sem sinal de desvio', cls: 'ok' };
+    return { ...t, ...q, v, fator, pw: q.N ? poder(q.N, q.k, fator, aB) : 0, n80: Math.ceil(nPara80(q.k, fator, aB) / (t.jt ? NP : 1)), nMin: Math.ceil(5 * q.k / (t.jt ? NP : 1)) }; });
+  const cont = c => R.filter(r => r.v.cls === c).length;
+  let html = serieBar() + `<div class="card"><h2>🧪 Os sorteios parecem honestos?</h2>
+    <div class="seg">${[['todas', `Todas (${D.length})`], [1000, 'Últimas 1.000'], [300, 'Últimas 300']].map(([v, t]) => `<button class="${String(UI.testeJ) === String(v) ? 'on' : ''}" onclick="UI.testeJ=${typeof v === 'number' ? v : "'todas'"};render()">${t}</button>`).join('')}</div>
+    <p class="mu" style="margin-top:0">O teste do qui-quadrado compara quantas vezes cada bicho (ou dezena) saiu com o que um sorteio honesto daria. Com ${n} extrações. São ${M} testes; para não haver alarme falso, "tem desvio" só aparece com p &lt; ${fp(aB)} (0,05 ÷ ${M}).</p>
+    <div class="stats"><div class="stat"><b class="pos">${cont('ok')}</b><span>sem sinal</span></div><div class="stat"><b style="color:var(--warn)">${cont('wn')}</b><span>desvio fraco</span></div><div class="stat"><b class="neg">${cont('bad')}</b><span>tem desvio</span></div></div>
+    ${cont('') ? `<p class="mu" style="margin:8px 0 0">⏳ ${cont('')} teste(s) ainda sem dados suficientes.</p>` : ''}
+    <div class="note">"Sem sinal de desvio" não prova que é honesto: só quer dizer que, com esses dados, não deu para ver nada fora do normal. Com 12 testes, um "desvio fraco" aparece por acaso de vez em quando.</div></div>`;
+  html += `<div class="card">${R.map((r, ri) => { const ord = r.res.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]), lb = i => r.t === 'b' ? `${EMO[i + 1]} ${BICHOS[i + 1]}` : `dezena ${pad2(i)}`;
+    const top = ord.slice(0, 3), bot = ord.slice(-3).reverse(), fx = v => (v >= 0 ? '+' : '') + v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    return `<div class="diag"><div class="row sp"><b>${r.nome}</b><span class="pill ${r.v.cls}">${r.v.txt}</span></div>
+      <div class="mu">${int(r.N)} prêmios · χ² = ${r.X2.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} (gl ${r.df}, esperado ≈ ${r.df}) · p = ${fp(r.p)}</div>
+      <details ${UI.stOpen[ri] ? 'open' : ''} ontoggle="UI.stOpen[${ri}]=this.open"><summary class="mu" style="margin-top:4px">▸ Detalhes</summary>
+      ${r.E < 5 ? `<p class="mu">Precisa de pelo menos <b>${int(r.nMin)} extrações</b> (5 esperados em cada ${r.t === 'b' ? 'bicho' : 'dezena'}). Tem ${n}.</p>` : ''}
+      <p class="mu" style="margin:6px 0">Mais acima do esperado: ${top.map(([v, i]) => `${lb(i)} (${fx(v)})`).join(', ')}<br>Mais abaixo: ${bot.map(([v, i]) => `${lb(i)} (${fx(v)})`).join(', ')}<br><span style="font-size:12px">Número = desvios-padrão. Entre −2 e +2 é normal; com ${r.k} categorias, é comum ${r.k === 25 ? '1 ou 2' : '4 ou 5'} passarem disso por acaso.</span></p>
+      ${r.t === 'b' ? `<div style="margin:8px 0">${r.res.map((x, i) => `<div class="res"><span>${lb(i)}</span><span class="rb"><i class="${x < 0 ? 'n' : ''}" style="${x < 0 ? `right:50%;width:${Math.min(50, -x * 10)}%` : `left:50%;width:${Math.min(50, x * 10)}%`}"></i></span><span class="mu" style="text-align:right">${fx(x)}</span></div>`).join('')}</div>` : ''}
+      <p class="mu" style="margin:6px 0 0">🔍 Força do teste: com estes dados, a chance de perceber ${r.t === 'b' ? 'um bicho saindo 5% em vez de 4%' : 'uma dezena saindo 1,5% em vez de 1%'} é ≈ <b>${pct(r.pw)}</b>. Para 80%, ≈ ${int(r.n80)} extrações.</p></details></div>`; }).join('')}</div>`;
+  return html;
+}
+
+function rankList(sc, T, unit) {
+  const r = ranking(sc), meds = r.filter(x => x.sc.j).map(x => x.med), lo = Math.min(E_AC - .05, ...meds), hi = Math.max(E_AC + .05, ...meds), L = unit ? lider(sc, T) : null, trv = !prevStatus(T).ok;
+  return r.map((x, i) => { const d = x.med - E_AC; return `<div class="rk"><div><b>${i + 1}. ${x.s.nome}</b> ${x.s.id === L ? '<span class="pill ac">líder</span>' : ''}${x.s.ctl ? ' <span class="pill">controle</span>' : ''}${x.s.trava && trv ? ' <span class="pill wn">em observação</span>' : ''}<div class="mu">${x.sc.j} jogos · cabeça ${pct(x.cab)} (sorte ${pct(QJ)}) · 3+ em ${pct(x.h3)} (sorte ${pct(P3)})</div></div>
+    <div style="text-align:right"><b>${f3(x.med)}</b><div class="mu">acertos/jogo</div></div>
+    <div class="mu" style="grid-column:1/-1;font-size:12px">${x.sc.j ? `${d >= 0 ? '+' : ''}${f3(d)} vs. esperado (${f2(E_AC)})` : 'sem média'}</div>
+    <div class="bar"><i class="${x.s.ctl ? 'ctl' : ''}" style="width:${x.sc.j ? Math.max(3, (x.med - lo) / (hi - lo) * 100) : 0}%"></i></div></div>`; }).join('');
+}
+function vRanking() {
+  if (!S.draws.length) return semDados();
+  const s = serieAtual(), T = stOf(s), D = serieDraws(s), tot = STRATS.reduce((a, x) => a + ((T.score[x.id] || {}).j || 0), 0);
+  let h = serieBar() + `<div class="card"><h2>Ranking ao vivo</h2>${T.calib ? `<p class="pos" style="margin:0 0 8px;font-size:14px">✅ Calibrado automaticamente com ${T.calib.n} extrações</p>` : ''}${UI.bt && UI.bt.s === s && !T.calib ? `<p class="mu" style="margin:0 0 8px">⏳ Calibrando automaticamente…</p>` : ''}
+    <p class="mu" style="margin-top:0">Antes de cada extração, cada estratégia escolhe ${S.cfg.jogos} jogo(s) de 5 bichos "escondido". Quando sai o resultado, o app conta quantos dos 5 prêmios caíram nos bichos de cada jogo.</p>
+    ${tot ? rankList(T.score, T, true) : '<p class="mu">Ainda sem dados. Espere a próxima extração ou rode o teste abaixo e use-o como ponto de partida.</p>'}
+    <div class="note">O líder é quem tem a maior <b>média de acertos por jogo</b> (com o freio de 300 jogos), sem contar o <b>Aleatório puro</b> (controle) e a <b>Em volta da previsão</b> enquanto estiver em observação. Na sorte, qualquer jogo de 5 bichos acerta em média ${f2(E_AC)} dos 5 prêmios.</div></div>`;
+  h += `<div class="card"><h2>Teste com extrações passadas</h2><p class="mu" style="margin-top:0">Simula cada estratégia nas últimas extrações desta série usando só o que se sabia antes de cada sorteio.</p>
+    <div class="grid2"><div><label class="f">Extrações</label><select id="btK">${[100, 300, 500, 1000, 2000].map(v => `<option ${v === 300 ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><label class="f">Jogos por extração</label><select id="btk">${[1, 2, 3, 5, 10].map(v => `<option ${v === S.cfg.jogos ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+    ${UI.bt ? `<div class="prog"><i id="btp" style="width:${pct(UI.bt.p)}"></i></div><p class="mu">Simulando…</p>` : `<div style="margin-top:12px"><button class="btn" ${D.length < 60 ? 'disabled' : ''} onclick="backtest(serieAtual(),+$('#btK').value,+$('#btk').value)">Rodar teste</button></div>`}`;
+  if (T.bt) {
+    const ctl = T.bt.sc.aleat, base = ctl && ctl.j ? ctl.s / ctl.j : 0;
+    h += `<h3>${br(T.bt.de)} a ${br(T.bt.ate)} · ${T.bt.K} extrações · ${T.bt.k} jogo(s) cada</h3>${rankList(T.bt.sc, T, false)}
+      <div class="note">Compare tudo com o <b>Aleatório puro</b> (${f3(base)} acertos/jogo). Diferenças pequenas são sorte: rode de novo e o ranking costuma mudar.</div>
+      <div style="margin-top:12px"><button class="btn sec" onclick="usarBT()">Usar como ponto de partida do ranking</button></div>`;
+  }
+  return h + `</div><div class="card"><h2>As estratégias</h2>${STRATS.map(x => `<p style="margin:8px 0"><b>${x.nome}</b><br><span class="mu">${x.desc}</span></p>`).join('')}</div>`;
+}
+function usarBT() { const T = stOf(serieAtual()); if (!T.bt) return; T.score = JSON.parse(JSON.stringify(T.bt.sc)); save(); toast('Ranking atualizado'); render(); }
+
+
+/* ================= aba Jogar: simulação de apostas ================= */
+// Geração em pasta fechada, salvos e conferência com premiadas na frente, no
+// padrão do Lotofácil Lab, adaptado às modalidades do bicho. É simulação e
+// organização: o app não aposta, não paga prêmio e não indica banca.
+let _uidB = 0; function uidB() { _uidB = Math.max(Date.now(), _uidB + 1); return _uidB; }
+const loteDe = id => S.lotes.find(l => l.id === id);
+const colocNome = (id, coloc) => !simples(id) ? '1º ao 5º prêmio' : coloc === 'cerc' ? 'cercado 1º ao 5º' : 'na cabeça (1º prêmio)';
+function apostaTxt(id, v) {
+  if (id === 'grupo') return `Grupo ${pad2(v[0])} ${BICHOS[v[0]]}`;
+  if (id === 'dezena') return `Dezena ${pad2(v[0])}`;
+  if (id === 'centena') return `Centena ${String(v[0]).padStart(3, '0')}`;
+  if (id === 'milhar') return `Milhar ${pad4(v[0])}`;
+  return `${MOD(id).nome} ${v.map(g => pad2(g) + ' ' + BICHOS[g]).join(' + ')}`;
+}
+function apostaChips(id, v, hits) {
+  if (id === 'grupo' || id === 'duque' || id === 'terno') return `<div class="chips">${v.map(g => chip(g, hits && hits.length ? 'hit' : '')).join('')}</div>`;
+  const g = grupo(v[0] % 100), rot = id === 'dezena' ? 'Dezena ' + pad2(v[0]) : id === 'centena' ? 'Centena ' + String(v[0]).padStart(3, '0') : 'Milhar ' + pad4(v[0]);
+  return `<div class="chips"><span class="bt ${hits && hits.length ? 'hit' : ''}">${rot}</span><span class="bt">${EMO[g]} ${BICHOS[g]} <small>gr. ${pad2(g)} · dz. ${pad2(v[0] % 100)}</small></span></div>`;
+}
+function orcamentoHTML() {
+  const id = UI.mod, coloc = simples(id) ? UI.coloc : 'cab', n = S.cfg.qtd, valor = S.cfg.valor, mult = S.cfg.mult[id];
+  const p1 = probAcerto(id, coloc), ev = evReal(id, coloc, mult), lote = chanceLotePrevia(id, coloc, n), custo = n * valor;
+  return `💰 <b>Orçamento e chance honesta:</b> ${n} aposta(s) de ${brl(valor)} = <b>${brl(custo)}</b> · paga <b>${mult.toLocaleString('pt-BR')}x</b>${simples(id) && coloc === 'cerc' ? ` na cabeça, ou <b>${(mult / NP).toLocaleString('pt-BR')}x por prêmio</b> no cercado` : ''} (editável em Ajustes; varia por banca)<br>
+  Chance de 1 aposta ser premiada: <b>${fmtChance(p1)}</b> · pelo menos uma no lote: <b>${lote.exata ? '' : '≈ '}${fmtChance(lote.p)}</b>${lote.exata ? ' <span class="mu">(conta exata pelas apostas distintas)</span>' : ' <span class="mu">(aproximação: as apostas não são independentes)</span>'}<br>
+  Retorno esperado: <b>${ev.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por real</b> apostado — a banca fica com ≈ <b>${pct(1 - ev)}</b> no longo prazo. Neste lote, o retorno médio é ${brl(custo * ev)} e a perda média, <b>${brl(custo * (1 - ev))}</b>. <span class="mu">Cobertura/equilíbrio espalha as apostas e evita repetir grupos/dezenas, mas não muda essa média nem garante prêmio.</span>`;
+}
+function orcAtualiza(el) {
+  S.cfg.qtd = clamp(Math.trunc(+el.value) || 1, 1, 100);
+  const sl = $('#qtdSliderB'), inp = $('#qtdInputB'), box = $('#orcBoxB'), btn = $('#gbtnB');
+  if (sl) sl.value = S.cfg.qtd; if (inp) inp.value = S.cfg.qtd;
+  if (box) box.innerHTML = orcamentoHTML();
+  if (btn) btn.textContent = `Gerar ${S.cfg.qtd} aposta(s) · ${brl(S.cfg.qtd * S.cfg.valor)}`;
+  save();
+}
+function contaLoteHTML(l, vs) {
+  if (!vs.length) return `<div class="conta">🧮 Marque apostas para ver a conta honesta.</div>`;
+  const c = coberturaLote(l.mod, l.coloc, vs), ev = evReal(l.mod, l.coloc, l.mult), custo = vs.length * l.valor;
+  return `<div class="conta">🎯 <b>Cobertura:</b> ${c.distintos} aposta(s) distinta(s) · ${c.grupos} de 25 grupos cobertos${c.dezenas ? ` · ${c.dezenas} dezena(s) distinta(s)` : ''} · frequência por grupo de ${c.freqMin} a ${c.freqMax}.<br>
+  🧮 Chance de pelo menos uma premiada: <b>${c.exata ? '' : '≈ '}${fmtChance(c.p)}</b> · custo ${brl(custo)} · retorno médio ${brl(custo * ev)} (perda média ${brl(custo * (1 - ev))}). <span class="mu">Isso não prevê o sorteio e não garante prêmio.</span></div>`;
+}
+function gastoMesSim() {
+  const agora = new Date();
+  return S.lotes.filter(l => !l.conhecido).reduce((a, l) => { const d = new Date(l.ts); return d.getMonth() === agora.getMonth() && d.getFullYear() === agora.getFullYear() ? a + l.apostas.filter(x => x.st === 'salvo').length * l.valor : a; }, 0);
+}
+function checaLimiteSim(custo, chave) {
+  const lim = S.cfg.limite || 0;
+  if (lim && gastoMesSim() + custo > lim && UI.limConf !== chave) { UI.limConf = chave; toast(`⚠️ Isso passa do limite do mês (${brl(gastoMesSim())} de ${brl(lim)}). Toque de novo para confirmar mesmo assim.`, 4500); return false; }
+  UI.limConf = null; return true;
+}
+function novoLote(apostas, st) {
+  const serie = serieAtual(), alvo = okISO(UI.alvo) || isoLocal(Date.now());
+  const conhecido = !!(serie && serieDraws(serie).some(d => d.d === alvo));
+  const l = { id: uidB(), ts: Date.now(), serie, alvo, mod: UI.mod, coloc: simples(UI.mod) ? UI.coloc : 'cab', modo: UI.modo, valor: S.cfg.valor, mult: S.cfg.mult[UI.mod], apostas: apostas.map(v => ({ v, st, sel: true })), res: null, resAuto: false, conhecido };
+  S.lotes.push(l); return l;
+}
+function gerarLoteUI() {
+  const l = novoLote(gerarApostas(UI.mod, S.cfg.qtd, UI.modo), 'novo');
+  save(); render();
+  toast(l.conhecido ? '📁 Lote fechado criado. ⚠️ O resultado dessa data já está no app: ele fica fora do placar.' : '📁 Lote fechado criado: confirme sem abrir ou abra para escolher.', 4000);
+}
+function selAposta(lid, i) { const l = loteDe(lid); l.apostas[i].sel = !l.apostas[i].sel; save(); render(); }
+function selTodas(lid, v) { loteDe(lid).apostas.forEach(a => { if (a.st === 'novo') a.sel = v; }); save(); render(); }
+function confirmarLoteB(lid) { const l = loteDe(lid); l.apostas.forEach(a => { if (a.st === 'novo') a.sel = true; }); guardarLoteB(lid, 'salvo'); }
+function guardarLoteB(lid, st) {
+  const l = loteDe(lid), marc = l.apostas.filter(a => a.st === 'novo' && a.sel);
+  if (!marc.length) return toast('Marque alguma aposta');
+  if (st === 'salvo' && !checaLimiteSim(marc.length * l.valor, 'lote' + lid + ':' + marc.length)) return;
+  marc.forEach(a => a.st = st); save(); UI.jsub = 'salvos'; render();
+  toast(st === 'salvo' ? `${marc.length} aposta(s) confirmada(s) na pasta` : `${marc.length} rascunho(s) guardado(s) na pasta`);
+}
+function descartarLoteB(lid) { const l = loteDe(lid); l.apostas = l.apostas.filter(a => a.st !== 'novo'); if (!l.apostas.length) S.lotes = S.lotes.filter(x => x !== l); save(); render(); }
+function apagarLoteB(lid) {
+  if (UI.apagar !== lid) { UI.apagar = lid; toast('Toque de novo em "Apagar pasta" para confirmar'); return; }
+  S.lotes = S.lotes.filter(x => x.id !== lid); UI.apagar = null; save(); render(); toast('Pasta apagada');
+}
+function parseManualApostas(id, txt) {
+  const ok = [], bad = [];
+  String(txt || '').split(/\r?\n/).forEach((ln, i) => {
+    const x = ln.replace(/^[^:]*:/, ''); if (!x.trim()) return;
+    const ns = (x.match(/\d+/g) || []).map(Number), v = (id === 'duque' || id === 'terno') ? ns.slice().sort((a, b) => a - b) : ns;
+    if (apostaValida(id, v)) ok.push(v); else bad.push(i + 1);
+  });
+  return { ok, bad };
+}
+function salvarManualB(st) {
+  const { ok, bad } = parseManualApostas(UI.mod, $('#manualT') ? $('#manualT').value : '');
+  if (!ok.length) return toast('Nenhuma aposta válida para ' + MOD(UI.mod).nome + ' (uma por linha)', 4000);
+  if (st === 'salvo' && !checaLimiteSim(ok.length * S.cfg.valor, 'manual:' + ok.length + ':' + UI.mod)) return;
+  const l = novoLote(ok, st); l.modo = 'manual'; save(); UI.jsub = 'salvos'; render();
+  toast(`${ok.length} aposta(s) salva(s)${bad.length ? ` · ⚠️ linha(s) ignorada(s): ${bad.slice(0, 5).join(', ')}` : ''}`, 4000);
+}
+// confere sozinho o lote confirmado cuja extração (série + data alvo) já entrou no app
+function confereLotesAuto() {
+  let mudou = false;
+  for (const l of S.lotes) {
+    if (l.res || l.conhecido || !l.serie || !l.alvo || !l.apostas.some(a => a.st !== 'novo')) continue;
+    const d = serieDraws(l.serie).find(x => x.d === l.alvo);
+    if (d) { l.res = d.p.slice(); l.resAuto = true; mudou = true; }
+  }
+  if (mudou) save();
+}
+const ganhoAposta = (l, a) => l.res ? conferirAposta(l.mod, l.coloc, a.v, l.res, l.mult, l.valor) : { ganho: 0, hits: [], parcial: false };
+function apostaRowHTML(l, a, i, rasc) {
+  const r = ganhoAposta(l, a), prem = r.ganho > 0;
+  return `<div class="game ${prem ? 'win' : ''}"><div class="lbl"><span>${rasc ? 'Rascunho' : 'Aposta'} ${i + 1} · ${apostaTxt(l.mod, a.v)}</span>${prem ? `<span class="winbadge">🏆 ${brl(r.ganho)}${r.hits.length ? ' · ' + r.hits.map(h => (h + 1) + 'º').join(', ') : ''}</span>` : l.res ? '<span>sem prêmio</span>' : ''}</div>${apostaChips(l.mod, a.v, prem ? r.hits : null)}</div>`;
+}
+function loteNovoHTML(l) {
+  const js = l.apostas.map((a, i) => [a, i]).filter(([a]) => a.st === 'novo'), nSel = js.filter(([a]) => a.sel).length, aberto = !!UI.aberto[l.id];
+  const quando = new Date(l.ts).toLocaleDateString('pt-BR') + ' às ' + new Date(l.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return `<div class="lote"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">📁</span><span><b>Lote fechado · ${js.length} aposta(s)</b><br><span class="mu">${quando} · ${MOD(l.mod).nome} ${colocNome(l.mod, l.coloc)} · ${l.modo === 'aleat' ? 'aleatório puro' : 'equilibrado'}${l.serie ? ' · ' + serieNome(l.serie) : ''}${l.alvo ? ' · alvo ' + br(l.alvo) : ''}</span></span></div>
+    ${l.conhecido ? `<div class="note" style="color:var(--warn)">⚠️ O resultado da data alvo já estava no app ao gerar: este lote fica fora do placar.</div>` : ''}
+    ${contaLoteHTML(l, (aberto ? js.filter(([a]) => a.sel) : js).map(([a]) => a.v))}
+    <div class="grid2" style="margin-top:10px"><button class="btn" onclick="confirmarLoteB(${l.id})">Confirmar lote · ${brl(js.length * l.valor)}</button><button class="btn sec" onclick="UI.aberto[${l.id}]=!UI.aberto[${l.id}];render()">${aberto ? 'Fechar pasta' : 'Abrir e ver'}</button></div>
+    ${aberto ? `<div class="row sp" style="margin-top:12px"><b>Apostas do lote</b><span><button class="lnk" onclick="selTodas(${l.id},true)">marcar todas</button> · <button class="lnk" onclick="selTodas(${l.id},false)">nenhuma</button></span></div>
+    ${js.map(([a, i], n) => `<div class="game cand ${a.sel ? 'sel' : ''}" onclick="selAposta(${l.id},${i})"><div class="lbl"><span>${a.sel ? '☑' : '☐'} Aposta ${n + 1} · ${apostaTxt(l.mod, a.v)}</span></div>${apostaChips(l.mod, a.v)}</div>`).join('')}
+    <button class="btn" style="margin-top:10px" ${nSel ? '' : 'disabled'} onclick="guardarLoteB(${l.id},'salvo')">Salvar ${nSel} marcadas · ${brl(nSel * l.valor)}</button>
+    <div class="grid2" style="margin-top:8px"><button class="btn sec" ${nSel ? '' : 'disabled'} onclick="guardarLoteB(${l.id},'rasc')">Guardar marcadas como rascunho</button><button class="btn sec" onclick="descartarLoteB(${l.id})">Descartar</button></div>`
+    : `<div style="margin-top:8px;text-align:center"><button class="lnk" onclick="descartarLoteB(${l.id})">Descartar lote</button></div>`}
+  </div>`;
+}
+function vGerarB() {
+  const serie = serieAtual(), lim = S.cfg.limite || 0, gm = gastoMesSim();
+  const mes = new Date().toLocaleDateString('pt-BR', { month: 'long' });
+  let h = '';
+  if (lim) h += `<div class="card" style="padding:12px 16px"><div class="row sp"><span class="mu">Simulado em ${mes}</span><b class="${gm > lim ? 'neg' : ''}">${brl(gm)} <span class="mu">de ${brl(lim)}</span></b></div><div class="bar" style="margin-top:8px"><i class="${gm > lim ? 'over' : gm > lim * .8 ? 'quase' : ''}" style="width:${Math.min(100, gm / lim * 100)}%"></i></div></div>`;
+  h += `<div class="card"><h2>🎲 Gerar apostas (simulação)</h2>
+    <p class="mu" style="margin-top:0">O app não aposta de verdade: gera, organiza em pasta fechada e confere, mostrando a conta honesta de cada modalidade.${serie ? ` Série atual: <b>${serieNome(serie)}</b> — o lote confirmado confere sozinho quando a extração da data alvo entrar.` : ' Sem série carregada, a conferência é manual (aba Conferir).'}</p>
+    <label class="f">Modalidade</label>
+    <div class="modgrid">${MODS.map(m => `<button class="${UI.mod === m.id ? 'on' : ''}" onclick="UI.mod='${m.id}';render()">${m.nome}<small>${m.desc} · ${S.cfg.mult[m.id].toLocaleString('pt-BR')}x</small></button>`).join('')}</div>
+    ${simples(UI.mod) ? `<div class="seg"><button class="${UI.coloc !== 'cerc' ? 'on' : ''}" onclick="UI.coloc='cab';render()">👑 Cabeça (1º prêmio)</button><button class="${UI.coloc === 'cerc' ? 'on' : ''}" onclick="UI.coloc='cerc';render()">Cercado 1º ao 5º</button></div>`
+      : `<p class="mu" style="margin:0 0 10px">${MOD(UI.mod).nome}: os ${UI.mod === 'duque' ? '2' : '3'} bichos precisam aparecer entre os 5 prêmios, em qualquer posição.</p>`}
+    <div class="seg"><button class="${UI.modo !== 'aleat' ? 'on' : ''}" onclick="UI.modo='equil';render()">🎯 Equilibrado (cobertura)</button><button class="${UI.modo === 'aleat' ? 'on' : ''}" onclick="UI.modo='aleat';render()">🎲 Aleatório puro</button></div>
+    <p class="mu" style="margin:0 0 4px;font-size:12.5px">${UI.modo === 'aleat' ? 'Controle: sorteia sem critério, repetindo grupos/dezenas à vontade.' : 'Busca gulosa minimizando a repetição de grupos e dezenas entre as apostas do lote, para cobrir o máximo de casos distintos. Não prevê o sorteio.'}</p>
+    <label class="f">Quantas apostas gerar</label>
+    <input type="range" id="qtdSliderB" min="1" max="100" value="${S.cfg.qtd}" oninput="orcAtualiza(this)">
+    <div class="row" style="flex-wrap:nowrap"><input type="number" id="qtdInputB" inputmode="numeric" min="1" max="100" value="${S.cfg.qtd}" style="width:80px" oninput="orcAtualiza(this)">
+    <button class="btn" id="gbtnB" onclick="gerarLoteUI()">Gerar ${S.cfg.qtd} aposta(s) · ${brl(S.cfg.qtd * S.cfg.valor)}</button></div>
+    <div class="grid2"><div><label class="f">Valor por aposta (R$)</label><input type="number" min="0" step="0.5" inputmode="decimal" value="${S.cfg.valor}" onchange="S.cfg.valor=clamp(+this.value||0,0,100000);save();render()"></div>
+    <div><label class="f">Data da extração alvo</label><input type="date" value="${okISO(UI.alvo) || isoLocal(Date.now())}" onchange="UI.alvo=this.value"></div></div>
+    <div class="conta" id="orcBoxB">${orcamentoHTML()}</div>`;
+  const novos = S.lotes.filter(l => l.apostas.some(a => a.st === 'novo'));
+  for (const l of novos) h += loteNovoHTML(l);
+  const np = S.lotes.filter(l => l.apostas.some(a => a.st !== 'novo')).length;
+  if (np) h += `<div class="row sp" style="margin-top:14px"><span class="mu">${np} pasta(s) em Salvos</span><button class="btn sec sm" onclick="UI.jsub='salvos';render()">Ver pastas</button></div>`;
+  h += `<details style="margin-top:14px"><summary class="mu">▸ 📥 Apostas manuais / de fora (${MOD(UI.mod).nome})</summary>
+    <p class="mu">Uma aposta por linha. ${UI.mod === 'grupo' ? 'Só o número do grupo (1 a 25).' : UI.mod === 'dezena' ? 'A dezena (00 a 99).' : UI.mod === 'centena' ? 'A centena (000 a 999).' : UI.mod === 'milhar' ? 'A milhar (0000 a 9999).' : 'Os grupos separados por espaço (ex.: 06 16' + (UI.mod === 'terno' ? ' 25' : '') + ').'}</p>
+    <textarea id="manualT" placeholder="${UI.mod === 'grupo' ? '16&#10;06' : UI.mod === 'dezena' ? '07&#10;42' : UI.mod === 'centena' ? '423&#10;007' : UI.mod === 'milhar' ? '0423&#10;7800' : '06 16' + (UI.mod === 'terno' ? ' 25' : '')}"></textarea>
+    <div class="grid2" style="margin-top:10px"><button class="btn" onclick="salvarManualB('salvo')">Salvar como confirmadas</button><button class="btn sec" onclick="salvarManualB('rasc')">Guardar como rascunho</button></div></details></div>`;
+  return h;
+}
+function placarSim() {
+  let gasto = 0, gastoConf = 0, ganho = 0, n = 0, prem = 0;
+  for (const l of S.lotes) {
+    if (l.conhecido) continue;
+    for (const a of l.apostas) if (a.st === 'salvo') { gasto += l.valor; n++; if (l.res) { gastoConf += l.valor; const g = ganhoAposta(l, a).ganho; ganho += g; if (g > 0) prem++; } }
+  }
+  return { gasto, gastoConf, ganho, saldo: ganho - gastoConf, n, prem };
+}
+function vSalvosB() {
+  const pastas = S.lotes.filter(l => l.apostas.some(a => a.st !== 'novo')).slice().sort((a, b) => b.ts - a.ts);
+  const p = placarSim();
+  let h = `<div class="card"><h2>Meu placar (simulação)</h2><div class="stats">
+    <div class="stat"><b>${brl(p.gasto)}</b><span>confirmado</span></div>
+    <div class="stat"><b>${brl(p.ganho)}</b><span>ganho conferido</span></div>
+    <div class="stat"><b class="${p.saldo >= 0 ? 'pos' : 'neg'}">${brl(p.saldo)}</b><span>saldo conferido</span></div></div>
+    <p class="mu" style="margin:10px 0 0">${p.n} aposta(s) confirmada(s) · ${p.prem} premiada(s). Lotes gerados com o resultado já conhecido ficam fora do placar.</p></div>`;
+  if (!pastas.length) return h + `<div class="card"><h2>Pastas</h2><p class="mu" style="margin:0">Ainda não tem nada aqui. Gere um lote na aba Gerar e confirme (sem abrir, se quiser): ele vira uma pasta aqui, com data, modalidade e conferência.</p></div>`;
+  const f = UI.pastaF || 'todas';
+  const ganhoLote = l => l.apostas.filter(a => a.st === 'salvo').reduce((x, a) => x + ganhoAposta(l, a).ganho, 0);
+  const list = pastas.filter(l => f === 'todas' || (f === 'pend' && !l.res) || (f === 'prem' && ganhoLote(l) > 0));
+  h += `<div class="seg">${[['todas', 'Todas'], ['pend', 'Aguardando'], ['prem', '🏆 Premiadas']].map(([k, n]) => `<button class="${f === k ? 'on' : ''}" onclick="UI.pastaF='${k}';render()">${n}</button>`).join('')}</div>`;
+  if (!list.length) return h + `<div class="card"><p class="mu" style="margin:0">Nenhuma pasta nesse filtro.</p></div>`;
+  return h + list.map(l => {
+    const sv = l.apostas.map((a, i) => [a, i]).filter(([a]) => a.st === 'salvo'), rs = l.apostas.map((a, i) => [a, i]).filter(([a]) => a.st === 'rasc');
+    const ganho = ganhoLote(l), teria = rs.reduce((x, [a]) => x + ganhoAposta(l, a).ganho, 0);
+    const quando = new Date(l.ts).toLocaleDateString('pt-BR') + ' às ' + new Date(l.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const st = !l.res ? `<span class="pill wn">⏳ aguardando</span>` : ganho ? `<span class="pill ok">🏆 ${brl(ganho)}</span>` : teria ? `<span class="pill wn">💡 ${brl(teria)}</span>` : `<span class="pill">sem prêmio</span>`;
+    const ordena = arr => arr.slice().sort((x, y) => ganhoAposta(l, y[0]).ganho - ganhoAposta(l, x[0]).ganho || x[1] - y[1]);
+    return `<details class="card folder ${ganho ? 'win' : ''}" ${UI.opB && UI.opB[l.id] ? 'open' : ''} ontoggle="UI.opB=UI.opB||{};UI.opB[${l.id}]=this.open"><summary class="row sp"><span class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">${ganho ? '🏆' : '📁'}</span><span><b>${MOD(l.mod).nome} ${colocNome(l.mod, l.coloc)}</b> <span class="mu">· ${sv.length + rs.length} aposta(s) · ${brl((sv.length + rs.length) * l.valor)}</span><br><span class="mu">${quando}${l.serie ? ' · ' + serieNome(l.serie) : ''}${l.alvo ? ' · alvo ' + br(l.alvo) : ''}</span><br><span class="tags"><span>${l.modo === 'manual' ? '📥 manual' : l.modo === 'aleat' ? '🎲 aleatório' : '🎯 equilibrado'}</span><span>paga ${l.mult.toLocaleString('pt-BR')}x</span>${l.conhecido ? '<span>⚠️ resultado já conhecido ao gerar</span>' : ''}${l.resAuto ? '<span>conferido sozinho</span>' : ''}</span></span></span>${st}</summary>
+      <div style="margin-top:10px">${l.res ? `<h3 style="margin-top:0">Resultado</h3>${tabelaPremios(l.res.map(x => x ?? 0))}${l.res.some(x => x == null) ? '<p class="mu" style="font-size:12.5px">⚠️ Conferência parcial: nem todos os prêmios foram informados.</p>' : ''}` : ''}
+      ${contaLoteHTML(l, sv.concat(rs).map(([a]) => a.v))}
+      ${sv.length ? `<h3>Confirmadas (${sv.length} · ${brl(sv.length * l.valor)})${l.res ? ' · premiadas na frente' : ''}</h3>${ordena(sv).map(([a, i], n) => apostaRowHTML(l, a, n)).join('')}` : ''}
+      ${rs.length ? `<h3>Rascunhos (${rs.length})${l.res ? ' · premiadas na frente' : ''}</h3>${teria ? `<div class="note" style="margin:0 0 6px;color:var(--warn)">💡 Se tivesse confirmado estes rascunhos, teria ganho <b>${brl(teria)}</b>.</div>` : ''}${ordena(rs).map(([a, i], n) => apostaRowHTML(l, a, n, true)).join('')}` : ''}
+      <div class="grid2" style="margin-top:12px"><button class="btn sec sm" onclick="copiar(loteTxt(${l.id}))">Copiar texto</button><button class="btn sec sm" onclick="UI.confSel=[${l.id}];UI.jsub='conferir';render()">${l.res ? 'Reconferir' : 'Conferir manual'}</button></div>
+      <div style="margin-top:8px;text-align:center"><button class="lnk" onclick="apagarLoteB(${l.id})">Apagar pasta</button></div></div></details>`;
+  }).join('');
+}
+function loteTxt(lid) {
+  const l = loteDe(lid), arr = l.apostas.filter(a => a.st === 'salvo');
+  return `${MOD(l.mod).nome} ${colocNome(l.mod, l.coloc)} · ${brl(l.valor)} por aposta\n` + (arr.length ? arr : l.apostas).map((a, i) => `${i + 1}. ${apostaTxt(l.mod, a.v)}`).join('\n');
+}
+function confTog(lid) {
+  const eleg = S.lotes.filter(l => l.apostas.some(a => a.st !== 'novo'));
+  if (!UI.confSel) UI.confSel = eleg.filter(l => !l.res).map(l => l.id);
+  UI.confSel = UI.confSel.includes(lid) ? UI.confSel.filter(x => x !== lid) : UI.confSel.concat(lid);
+  render();
+}
+function aplicarConf() {
+  const res = UI.confRes.map(x => String(x).trim() === '' ? null : (/^\d{1,4}$/.test(String(x).trim()) ? +String(x).trim() : NaN));
+  if (res[0] == null || res.some(x => Number.isNaN(x))) return toast('Informe pelo menos o 1º prêmio (1 a 4 algarismos); os demais são opcionais', 4000);
+  const eleg = S.lotes.filter(l => l.apostas.some(a => a.st !== 'novo'));
+  const ids = (UI.confSel || eleg.filter(l => !l.res).map(l => l.id)).filter(id => eleg.some(l => l.id === id));
+  if (!ids.length) return toast('Marque alguma pasta para conferir');
+  let total = 0;
+  for (const id of ids) { const l = loteDe(id); l.res = res.slice(); l.resAuto = false; total += l.apostas.filter(a => a.st === 'salvo').reduce((x, a) => x + ganhoAposta(l, a).ganho, 0); }
+  UI.ultConf = { res: res.slice(), ids: ids.slice() }; UI.confSel = null; save(); render();
+  toast(total ? `🏆 Conferido: ${brl(total)} em prêmios` : 'Conferido: sem prêmio desta vez', 4000);
+}
+function btModalidadeHTML() {
+  const serie = serieAtual(), D = serie ? serieDraws(serie) : [];
+  let corpo = '';
+  if (!D.length) corpo = `<p class="mu" style="margin:0">Sem extrações reais carregadas nesta série: nada para testar (o app não inventa resultado). Baixe a Federal ou importe uma banca em Ajustes.</p>`;
+  else {
+    const { ok } = parseManualApostas(UI.btMod, UI.btNum), v = ok[0];
+    if (!v) corpo = `<p class="mu" style="margin:0">Informe uma aposta válida de ${MOD(UI.btMod).nome} para simular (ex.: ${UI.btMod === 'grupo' ? '16' : UI.btMod === 'dezena' ? '07' : UI.btMod === 'centena' ? '423' : UI.btMod === 'milhar' ? '0423' : '06 16' + (UI.btMod === 'terno' ? ' 25' : '')}).</p>`;
+    else {
+      const coloc = simples(UI.btMod) ? UI.btColoc : 'cab', mult = S.cfg.mult[UI.btMod], valor = S.cfg.valor;
+      let ganho = 0, prem = 0;
+      for (const d of D) { const r = conferirAposta(UI.btMod, coloc, v, d.p, mult, valor); ganho += r.ganho; if (r.ganho > 0) prem++; }
+      const gasto = D.length * valor, ev = evReal(UI.btMod, coloc, mult);
+      corpo = `<p style="margin:0">Apostando <b>${apostaTxt(UI.btMod, v)}</b> (${colocNome(UI.btMod, coloc)}, ${brl(valor)} por extração) em todas as <b>${int(D.length)}</b> extrações reais de ${serieNome(serie)}:<br>
+      gasto ${brl(gasto)} · ganho ${brl(ganho)} · saldo <b class="${ganho - gasto >= 0 ? 'pos' : 'neg'}">${brl(ganho - gasto)}</b> · premiada em ${prem} extração(ões) (${pct(prem / D.length)}; o esperado é ${fmtChance(probAcerto(UI.btMod, coloc))}).<br>
+      <span class="mu">Retorno no período: ${gasto ? f2(ganho / gasto) : '–'} por real. O retorno médio teórico é ${ev.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por real — períodos curtos balançam, o longo prazo cobra a vantagem da banca.</span></p>`;
+    }
+  }
+  return `<div class="card"><h2>⏪ E se tivesse apostado sempre…?</h2>
+    <p class="mu" style="margin-top:0">Teste com o passado usando só as extrações reais já carregadas (backtest da modalidade).</p>
+    <div class="modgrid">${MODS.map(m => `<button class="${UI.btMod === m.id ? 'on' : ''}" onclick="UI.btMod='${m.id}';render()">${m.nome}<small>${S.cfg.mult[m.id].toLocaleString('pt-BR')}x</small></button>`).join('')}</div>
+    ${simples(UI.btMod) ? `<div class="seg"><button class="${UI.btColoc !== 'cerc' ? 'on' : ''}" onclick="UI.btColoc='cab';render()">👑 Cabeça</button><button class="${UI.btColoc === 'cerc' ? 'on' : ''}" onclick="UI.btColoc='cerc';render()">Cercado 1º ao 5º</button></div>` : ''}
+    <label class="f">Aposta fixa</label><input value="${esc(UI.btNum)}" inputmode="numeric" onchange="UI.btNum=this.value;render()">
+    <div style="margin-top:12px">${corpo}</div></div>`;
+}
+function vConferirB() {
+  const eleg = S.lotes.filter(l => l.apostas.some(a => a.st !== 'novo')).slice().sort((a, b) => b.ts - a.ts);
+  const sel = UI.confSel || eleg.filter(l => !l.res).map(l => l.id);
+  let h = `<div class="card"><h2>✅ Conferir resultado</h2>
+    <p class="mu" style="margin-top:0">Informe as milhares dos prêmios (pelo menos o 1º; os demais são opcionais, mas duque, terno e cercado precisam dos 5 para fechar). Lotes com série e data alvo também conferem sozinhos quando o resultado entra no app.</p>
+    <label class="f">Milhares do 1º ao 5º prêmio</label>
+    <div class="p5">${[0, 1, 2, 3, 4].map(i => `<input inputmode="numeric" maxlength="4" placeholder="${i + 1}º" value="${esc(UI.confRes[i])}" oninput="UI.confRes[${i}]=this.value">`).join('')}</div>
+    <h3>Pastas para conferir</h3>
+    ${eleg.length ? eleg.map(l => `<div class="game cand ${sel.includes(l.id) ? 'sel' : ''}" onclick="confTog(${l.id})"><div class="lbl"><span>${sel.includes(l.id) ? '☑' : '☐'} ${MOD(l.mod).nome} ${colocNome(l.mod, l.coloc)} · ${l.apostas.filter(a => a.st !== 'novo').length} aposta(s)${l.alvo ? ' · alvo ' + br(l.alvo) : ''}</span><span>${l.res ? 'já conferida' : 'aguardando'}</span></div></div>`).join('')
+      : '<p class="mu">Nenhuma pasta confirmada ainda. Gere e confirme um lote primeiro.</p>'}
+    <button class="btn" style="margin-top:12px" ${eleg.length ? '' : 'disabled'} onclick="aplicarConf()">Conferir pastas marcadas</button></div>`;
+  if (UI.ultConf) {
+    const linhas = [];
+    for (const id of UI.ultConf.ids) { const l = loteDe(id); if (!l) continue; l.apostas.forEach((a, i) => { if (a.st === 'novo') return; const r = ganhoAposta(l, a); linhas.push({ l, a, i, r }); }); }
+    linhas.sort((x, y) => y.r.ganho - x.r.ganho || x.i - y.i);
+    const total = linhas.filter(x => x.a.st === 'salvo').reduce((x, y) => x + y.r.ganho, 0), prem = linhas.filter(x => x.r.ganho > 0);
+    h += `<div class="card ${prem.length ? 'ultcard' : ''}"><h2>${prem.length ? '🏆 Premiadas na frente' : 'Resultado da conferência'}</h2>
+      ${tabelaPremios(UI.ultConf.res.map(x => x ?? 0))}
+      ${UI.ultConf.res.some(x => x == null) ? '<p class="mu" style="font-size:12.5px">⚠️ Conferência parcial: nem todos os prêmios foram informados.</p>' : ''}
+      <p style="margin:10px 0 0">${prem.length ? `<b>${prem.length}</b> aposta(s) premiada(s) · total confirmado <b>${brl(total)}</b>` : 'Nenhuma aposta premiada desta vez.'}</p>
+      ${linhas.slice(0, 30).map((x, n) => apostaRowHTML(x.l, x.a, n, x.a.st === 'rasc')).join('')}
+      ${linhas.length > 30 ? `<p class="mu">…e mais ${linhas.length - 30} aposta(s) sem prêmio nas pastas.</p>` : ''}</div>`;
+  }
+  return h + btModalidadeHTML();
+}
+function vJogar() {
+  const seg = `<div class="seg">${[['gerar', '🎲 Gerar'], ['salvos', '📁 Salvos'], ['conferir', '✅ Conferir']].map(([k, n]) => `<button class="${UI.jsub === k ? 'on' : ''}" onclick="UI.jsub='${k}';render()">${n}</button>`).join('')}</div>`;
+  return seg + (UI.jsub === 'salvos' ? vSalvosB() : UI.jsub === 'conferir' ? vConferirB() : vGerarB());
+}
+
+function diagCard() {
+  const D = S.diag || {};
+  return `<div class="card"><h2>🩺 Diagnóstico das fontes da Federal</h2><p class="mu" style="margin-top:0">Mostra se cada fonte respondeu na última tentativa (inclusive nas buscas automáticas).</p>
+    ${FONTES.map(f => { const d = D[f.nome]; return `<div class="diag"><div class="row sp"><b>${f.nome}</b><span class="pill ${d ? (d.ok ? 'ok' : 'bad') : ''}">${d ? (d.ok ? '✅ respondeu' : '❌ falhou') : '– não testada'}</span></div>
+      ${d ? `<div class="mu">${d.ms} ms${d.ok ? ` · concurso ${d.c}` : ''} · ${hora2(d.ts)}</div>${d.ok ? '' : `<div class="mu neg" style="font-size:12.5px">Erro: ${esc(d.erro)}</div>`}` : ''}</div>`; }).join('')}
+    <button class="btn sec" style="margin-top:10px" ${UI.testando ? 'disabled' : ''} onclick="testarFontes()">${UI.testando ? 'Testando…' : 'Testar as duas fontes agora'}</button></div>`;
+}
+function vAjustes() {
+  const c = S.cfg, s = serieAtual(), T = s ? stOf(s) : null, hoje = isoLocal(Date.now());
+  return `<div class="card"><h2>🏛️ Loteria Federal (automática)</h2><p class="mu" style="margin-top:0">Resultado oficial da Caixa. A extração "Federal" do bicho usa os 4 últimos algarismos dos 5 bilhetes premiados. O app busca sozinho sempre que você abre.</p>
+    <p class="mu">${syncTxt()}</p><div class="grid2"><button class="btn" onclick="sincronizar(true)">Buscar agora</button><button class="btn sec" onclick="baixarHistorico()">Baixar histórico completo</button></div></div>
+  ${diagCard()}
+  ${repoCard()}
+  <div class="card"><h2>📥 Outras bancas</h2><p class="mu" style="margin-top:0">Não existe fonte oficial. Importe um CSV/planilha ou cole o texto copiado de um site de resultados (ex.: a página de uma banca no Deu no Poste).</p>
+    <label class="btn" style="display:block;text-align:center">Importar arquivo (.csv, .txt, .xlsx, .json)<input type="file" accept=".csv,.txt,.xlsx,.htm,.html,.json" hidden onchange="this.files[0]&&importFile(this.files[0]);this.value=''"></label>
+    <label class="f">Banca padrão (para o texto de site e as linhas sem banca)</label><input value="${esc(S.padB)}" placeholder="ex.: RJ" oninput="S.padB=nomeLimpo(this.value);save()">
+    <label class="f">Cole aqui (CSV, uma linha por extração, ou o texto da página)</label><textarea id="pasteD" placeholder="24/11/2026;RJ;PTM;0423;1987;5500;0012;7360&#10;&#10;ou o texto copiado:&#10;Sorteio das 9 horas (9h20min) PPT&#10;terça-feira 24/11/2026&#10;1º | 1680 | Peru (20)&#10;2º | 0088 | Tigre (22) …"></textarea>
+    <div style="margin-top:8px"><button class="btn sec" onclick="importText()">Adicionar</button></div>
+    <details style="margin-top:12px"><summary class="mu">▸ Digitar uma extração</summary>
+      <div class="grid2"><div><label class="f">Data</label><input id="mD" type="date" value="${hoje}"></div><div><label class="f">Banca</label><input id="mB" value="${esc(s && s !== FED ? s.split('|')[0] : S.padB)}" placeholder="RJ"></div></div>
+      <label class="f">Extração (sigla ou horário)</label><input id="mE" value="${esc(s && s !== FED ? s.split('|')[1] : '')}" placeholder="PTM ou 11H">
+      <label class="f">Milhares do 1º ao 5º prêmio</label><div class="p5">${[0, 1, 2, 3, 4].map(i => `<input id="mP${i}" inputmode="numeric" maxlength="4" placeholder="${i + 1}º">`).join('')}</div>
+      <div style="margin-top:10px"><button class="btn sec" onclick="addManual()">Adicionar extração</button></div></details></div>
+  ${s ? `<div class="card"><h2>Série atual: ${serieNome(s)}</h2><p class="mu" style="margin-top:0">${serieDraws(s).length} extrações · de ${br(serieDraws(s)[0].d)} a ${br(serieDraws(s).at(-1).d)}</p>
+    <label class="f">Horário da extração (hora cheia, vazio = não sei)</label><input type="number" min="0" max="23" inputmode="numeric" value="${T.hora ?? ''}" onchange="setHora(this.value)">
+    <p class="mu" style="margin:6px 0 0;font-size:12.5px">Serve para a trava: uma previsão feita antes desse horário vale para a extração do mesmo dia. Sem horário, só vale para o dia seguinte.</p>
+    <div style="margin-top:12px;text-align:center"><button class="lnk" onclick="apagarSerie()">Apagar esta série</button></div></div>` : ''}
+  <div class="card"><h2>Estudo</h2><div class="grid2">
+    <div><label class="f">Janela "recentes"</label><input type="number" min="5" max="500" value="${c.janela}" onchange="setC('janela',this.value,5,500)"></div>
+    <div><label class="f">Jogos sombra por extração</label><input type="number" min="1" max="20" value="${c.jogos}" onchange="setC('jogos',this.value,1,20)"></div>
+    <div><label class="f">Bichos da previsão por jogo</label><input type="number" min="2" max="4" value="${c.prevFix}" onchange="setC('prevFix',this.value,2,4)"></div></div></div>
+  <div class="card"><h2>🎲 Simulação de apostas (aba Jogar)</h2><p class="mu" style="margin-top:0">Multiplicadores usuais na cabeça; <b>variam por banca</b> — ajuste para os da sua. No cercado 1º ao 5º, o app paga multiplicador ÷ 5 por prêmio acertado.</p>
+    <div class="grid2"><div><label class="f">Valor padrão por aposta (R$)</label><input type="number" min="0" step="0.5" inputmode="decimal" value="${c.valor}" onchange="S.cfg.valor=clamp(+this.value||0,0,100000);save();render()"></div>
+    <div><label class="f">Limite simulado por mês (0 = sem)</label><input type="number" min="0" step="10" inputmode="decimal" value="${c.limite || 0}" onchange="S.cfg.limite=clamp(+this.value||0,0,10000000);save();render()"></div></div>
+    <h3>Multiplicadores (x)</h3><div class="grid2">
+    ${MODS.map(m => `<div><label class="f">${m.nome}</label><input type="number" min="0" step="0.5" inputmode="decimal" value="${c.mult[m.id]}" onchange="S.cfg.mult['${m.id}']=clamp(+this.value||0,0,1000000);save();render()"></div>`).join('')}</div>
+    <table class="tb"><tr><th>Modalidade</th><th>Chance (cabeça/5 prêmios)</th><th>Retorno por real</th></tr>
+    ${MODS.map(m => `<tr><td>${m.nome}</td><td>${fmtChance(probAcerto(m.id, 'cab'))}</td><td><b>${evReal(m.id, 'cab', c.mult[m.id]).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b></td></tr>`).join('')}</table>
+    <p class="mu" style="font-size:12.5px">Retorno por real abaixo de 1,00 = vantagem da banca no longo prazo.</p></div>
+  <div class="card"><h2>Backup</h2><p class="mu" style="margin-top:0">Os dados ficam só neste celular. Faça backup de vez em quando.</p>
+    <div class="grid2"><button class="btn sec" onclick="copiar(JSON.stringify(S))">Copiar backup</button><button class="btn sec" onclick="baixar()">Baixar arquivo</button></div>
+    <label class="f">Restaurar (cole o backup ou importe o .json acima)</label><textarea id="rest"></textarea>
+    <div style="margin-top:8px"><button class="btn sec" onclick="restore($('#rest').value)">Restaurar</button></div></div>
+  <div class="card"><h2>Zerar</h2><div class="grid2"><button class="btn danger" onclick="zerar('placar')">Zerar ranking da série</button><button class="btn danger" onclick="zerar('tudo')">Apagar tudo</button></div><p class="mu" id="zmsg"></p></div>
+  <p class="mu" style="text-align:center">Uso pessoal, de estudo e simulação. Nenhum método muda a chance de cada sorteio.</p>
+  <p class="mu" style="text-align:center;margin-top:4px">Bicho Stats Lab · <b>versão ${VERSAO}</b></p>`;
+}
+function setC(k, v, a, b) { S.cfg[k] = clamp(Math.trunc(+v) || a, a, b); save(); render(); }
+function setHora(v) { const s = serieAtual(); if (!s) return; stOf(s).hora = String(v).trim() === '' ? null : clamp(Math.trunc(+v) || 0, 0, 23); save(); render(); }
+function apagarSerie() {
+  const s = serieAtual(); if (!s) return;
+  if (UI.apagar !== s) { UI.apagar = s; toast('Toque de novo em "Apagar esta série" para confirmar'); return; }
+  S.draws = S.draws.filter(d => serieDe(d) !== s); delete S.st[s]; S.serie = ''; UI.apagar = null; _V++; save(); render(); toast('Série apagada');
+}
+function baixar() { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = 'bichostats-backup-' + isoLocal(Date.now()) + '.json'; a.click(); } catch (e) { toast('Use "Copiar backup"'); } }
+function restore(t) { try { if (String(t).length > 30e6) throw 0; const o = JSON.parse(t); if (!o || !Array.isArray(o.draws)) throw 0; S = limpa(o); _V++; save(); toast('Backup restaurado'); render(); } catch (e) { toast('Backup inválido'); } }
+function zerar(o) {
+  if (UI.zConf !== o) { UI.zConf = o; $('#zmsg').textContent = 'Toque de novo para confirmar.'; return; }
+  UI.zConf = null; if (o === 'tudo') S = DEF(); else { const s = serieAtual(); if (s) { const h = stOf(s).hora; S.st[s] = emptySt(); S.st[s].hora = h; } } _V++; save(); toast('Feito'); render();
+}
+
+function vAjuda() {
+  const sec = (t, b, open) => `<details class="card" ${open ? 'open' : ''}><summary><h2 style="margin:0">${t}</h2></summary><div class="ajuda">${b}</div></details>`;
+  const ex = t => `<div class="exemplo">💬 <b>Exemplo:</b> ${t}</div>`, mg = n => [E_AC - 2 * SD_AC / Math.sqrt(n), E_AC + 2 * SD_AC / Math.sqrt(n)].map(f2).join(' e ');
+  const n80b = int(nPara80(25, 1.25, 0.05 / 12) / NP);
+  return `<div class="card"><h2>Como o app funciona</h2><p class="mu" style="margin:0">Toque em cada tópico para abrir. Para voltar, use o botão voltar ou as abas lá embaixo.</p></div>` +
+  sec('🎱 Primeiro: como funciona o jogo do bicho', `<p>Cada extração tem <b>5 prêmios</b> (1º ao 5º). Cada prêmio é uma <b>milhar</b>, de 0000 a 9999. O 1º prêmio é chamado de <b>cabeça</b>.</p>
+    <p>O bicho vem das <b>duas últimas dezenas</b> da milhar. São 25 bichos, cada um com 4 dezenas:</p>
+    <div class="tab25">${Array.from({ length: NB }, (_, i) => `<span>${EMO[i + 1]} ${pad2(i + 1)} ${BICHOS[i + 1]}: ${dezenasDe(i + 1).map(pad2).join(', ')}</span>`).join('')}</div>
+    ${ex('a milhar 4523 termina em 23. A dezena 23 está entre 21 e 24, que são da <b>Cabra</b> (grupo 06). A milhar 7800 termina em 00, que é da <b>Vaca</b>.')}
+    <p>Num sorteio honesto, cada bicho tem <b>4%</b> de chance em cada prêmio (1 em 25) e ≈ <b>${pct(PANY)}</b> de aparecer em pelo menos um dos 5. Algumas bancas mostram um 6º e um 7º prêmio, mas eles são contas feitas com os outros (soma e multiplicação), então o app ignora.</p>
+    <p>Os sorteios <b>não têm memória</b>: o que saiu ontem não muda a chance de hoje.</p>`, true) +
+  sec('📦 Coleta automática pelo GitHub', `<p>Se o app estiver publicado no GitHub Pages com a Action <b>Coletar resultados do bicho</b>, o GitHub visita as páginas configuradas algumas vezes por dia, tira as 5 milhares de cada extração e grava o arquivo <b>dados/bicho.json</b> no repositório.</p>
+    <p>Ao abrir, o app lê esse arquivo (no máximo a cada 10 minutos), confere cada linha e junta com o que você já tem. Extrações já salvas nunca são trocadas.</p>
+    ${ex('a extração das 9h do Rio sai às 9h20. Por volta das 10h o GitHub coleta e grava. Quando você abre o app, ela aparece na série RJ · 09H, e o placar da previsão é conferido.')}
+    <p>Para escolher as bancas, edite <b>coleta/bancas.json</b> no repositório.</p>`) +
+  sec('🔬 O que o app faz (e o que não faz)', `<p>É um laboratório de <b>estatística</b>: mostra frequências e atrasos, testa se os sorteios parecem honestos e coloca "estratégias" para competir contra a sorte, com números de verdade. Não aposta de verdade, não paga prêmio e não indica banca. A aba <b>Jogar</b> é simulação e organização de apostas, sempre com a chance exata e o retorno esperado na tela.</p>
+    <p><b>Uma série por vez:</b> cada banca e extração (ex.: RJ · PTM, ou a Federal) é estudada separada, sem misturar. Troque a série no seletor do topo de cada aba.</p>`) +
+  sec('📥 De onde vêm os dados', `<p>🏛️ <b>Loteria Federal:</b> é oficial (Caixa). O app baixa o histórico e busca o resultado novo sozinho. A extração "Federal" do bicho usa os 4 últimos algarismos dos 5 bilhetes premiados.</p>
+    ${ex('o 1º prêmio da Federal foi o bilhete 032588. A milhar é 2588, a dezena é 88, e o bicho é o <b>Tigre</b> (85 a 88).')}
+    <p>📄 <b>CSV ou planilha:</b> uma linha por extração: data, banca, extração e as 5 milhares.</p>
+    <div class="exemplo" style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px">data;banca;extracao;p1;p2;p3;p4;p5<br>24/11/2026;RJ;PTM;0423;1987;5500;0012;7360</div>
+    <p>Pode usar ";" ou "," e a data como 24/11/2026 ou 2026-11-24. ⚠️ O Excel apaga os zeros da esquerda (0012 vira 12): o app completa com zeros sozinho.</p>
+    <p>📋 <b>Texto de site:</b> abra a página da banca (ex.: no Deu no Poste), selecione o resultado, copie e cole em Ajustes. O app entende o cabeçalho "Sorteio das 9 horas", a data e as linhas "1º | 1680 | Peru (20)". A extração vira o horário (ex.: <b>09H</b>), e a banca vem do campo "Banca padrão".</p>
+    ${ex('o app confere o grupo entre parênteses. Se a linha diz "1680 | Peru (20)", está certo: 80 é do Peru. Se dissesse "1680 | Galo (13)", ele avisa que algo foi copiado errado.')}
+    <p>Se a mesma extração (data + banca + extração) já existir com números diferentes, o app mantém a antiga e avisa. Só o resultado oficial da Federal corrige o que já está salvo.</p>`) +
+  sec('🧠 As 5 estratégias (os "jogadores")', `<p>Cada uma escolhe <b>5 bichos</b> antes de cada extração:</p>
+    <p>🎲 <b>Aleatório puro:</b> de olhos fechados. É a comparação: quem não ganha dele não está ajudando.</p>
+    <p>🔥 <b>Mais sorteados:</b> prefere os bichos que mais saíram na história da série.</p>
+    <p>⚡ <b>Quentes recentes:</b> prefere os que mais saíram nas últimas ${S.cfg.janela} extrações.</p>
+    <p>⏳ <b>Atrasados:</b> prefere os que estão há mais tempo sem sair. ${ex('se o Leão não aparece em nenhum dos 5 prêmios há 15 extrações, o Atrasados gosta muito dele.')}</p>
+    <p>🔮 <b>Em volta da previsão:</b> usa ${fixPrev()} dos 5 bichos da previsão e completa com a beirada e outros. Fica <b>em observação</b> até a previsão provar que acerta acima da sorte.</p>`) +
+  sec('🏆 O ranking e a média de acertos', `<p><b>Acerto</b> = um prêmio (dos 5) cujo bicho estava entre os 5 bichos do jogo. Cada jogo faz de 0 a 5 acertos.</p>
+    ${ex('o jogo tinha Cabra, Leão, Vaca, Gato e Urso. Saíram Leão no 1º, Porco no 2º, Vaca no 3º, Leão no 4º e Peru no 5º. São <b>3 acertos</b> (1º, 3º e 4º), e o jogo pegou a cabeça.')}
+    <p><b>O número mágico é ${f2(E_AC)}.</b> Com 5 dos 25 bichos, cada prêmio tem 20% de cair no jogo. Em 5 prêmios, a média é 5 × 20% = 1,00, até de olhos fechados. Só é interessante quem fica acima disso por muito tempo.</p>
+    <p>A <b>cabeça</b> (1º prêmio) aparece à parte (esperado 20%), mas não decide o líder: ela balança demais.</p>
+    <p><b>O freio:</b> para não trocar de líder por sorte, o app finge que cada estratégia já fez 300 jogos com a média de todas. Quem acabou de começar fica no meio do pelotão.</p>
+    <p><b>Os jogos sombra:</b> antes de cada extração, cada estratégia faz ${S.cfg.jogos} jogo(s) escondido(s), travados com data e hora. Quando o resultado chega, o app confere todos.</p>`) +
+  sec('⏪ Teste com o passado e calibração', `<p>O app volta no tempo e finge que está jogando, extração por extração, <b>sem saber o futuro</b>.</p>
+    ${ex('para testar a extração de 10/03, o app só olha as extrações até 09/03. Cada estratégia faz seus jogos, o app confere com o resultado real de 10/03, e só então ele entra no histórico.')}
+    <p><b>Calibração automática:</b> na primeira vez que uma série tem 300+ extrações, o app roda esse teste sozinho (até 1.000 extrações, 10 jogos cada) e usa como ponto de partida do ranking. Uma vez por série.</p>`) +
+  sec('🔮 A previsão: como é feita', `<p>É uma <b>votação</b> entre Mais sorteados, Quentes recentes e Atrasados.</p>
+    <p><b>1.</b> Cada uma faz seu "top 25": o bicho preferido ganha 25 pontos, o 2º ganha 24… e o último ganha 1.</p>
+    <p><b>2.</b> Quem está melhor no ranking vota mais forte: peso 3, 2 e 1.</p>
+    <p><b>3.</b> Os 5 bichos com mais pontos formam a previsão. O 6º, o 7º e o 8º ficam na "beirada".</p>
+    ${ex('o Leão: o Mais sorteados (peso 3) pôs em 2º: 24 × 3 = 72. O Atrasados (peso 2) pôs em 10º: 16 × 2 = 32. O Quentes recentes (peso 1) pôs em 1º: 25 × 1 = 25. Total: <b>129 pontos</b>.')}
+    <p>🔒 <b>Trava:</b> a previsão é trancada com data e hora antes da extração e não muda mais. Ela só vale para uma extração sorteada <b>depois</b> da trava: do dia seguinte em diante, ou do mesmo dia se a trava foi antes do horário da extração (defina o horário em Ajustes). Assim, importar um resultado já conhecido não "acerta" a previsão de mentira.</p>
+    <p>⚠️ A previsão <b>não é o resultado real</b>. A chance dela é igual à de qualquer palpite.</p>`) +
+  sec('📈 O placar e a margem da sorte', `<p>A cada extração, o app confere quantos prêmios a previsão acertou e faz a média.</p>
+    ${ex('jogue uma moeda 10 vezes: pode dar 7 caras, e isso não quer dizer que a moeda é viciada. Jogue 1.000 vezes e vai dar perto de 500.')}
+    <p>Cada extração balança uns ${f2(SD_AC)} acerto para cima ou para baixo. Por isso a sorte fica:</p><ul><li>com 100 extrações, entre <b>${mg(100)}</b>;</li><li>com 1.000, entre <b>${mg(1000)}</b>.</li></ul>
+    <p><b>Trava da estratégia:</b> a "Em volta da previsão" só sai da observação com 100+ previsões conferidas ao vivo e média acima de 1,00 + 2 × ${f2(SD_AC)} ÷ √n (≈ ${f2(limSorte(100))} com 100).</p>`) +
+  sec('🧪 O teste de uniformidade (qui-quadrado)', `<p>Pergunta: <b>"os bichos estão saindo na proporção que um sorteio honesto daria?"</b></p>
+    ${ex('jogue um dado 600 vezes. Cada face deveria sair umas 100 vezes. Se sair 104, 97, 101, 95, 99 e 104, está normal. Se o 6 sair 160 vezes, tem coisa errada. O qui-quadrado mede essa distância de um jeito justo.')}
+    <p>O app faz 12 testes: bichos e dezenas, com os 5 prêmios juntos e em cada posição (1º ao 5º). Cada um dá um <b>p</b>: a chance de um sorteio honesto ficar tão longe quanto ficou.</p>
+    <ul><li>✅ <b>sem sinal de desvio:</b> p maior que 0,05.</li><li>🟡 <b>desvio fraco:</b> p entre 0,05 e 0,0042. Pode ser acaso.</li><li>⚠️ <b>tem desvio:</b> p menor que 0,0042 (0,05 ÷ 12).</li></ul>
+    <p><b>Por que dividir por 12?</b> Fazendo 12 testes, a chance de pelo menos um acusar "desvio" por puro acaso seria de uns 46%. Dividindo, volta a ser ≈ 5%.</p>
+    <p><b>Quantos dados?</b> O teste só começa a valer com 5 esperados em cada categoria: ≈ 25 extrações para bichos com os 5 prêmios juntos, 125 numa posição, 100 para dezenas juntas e 500 numa posição. Para perceber um desvio pequeno (um bicho saindo 5% em vez de 4%), são ≈ <b>${n80b} extrações</b>. Cada teste mostra a sua "força" nos detalhes.</p>
+    <p>⚠️ "Sem sinal" não prova honestidade, e "tem desvio" pode ser erro nos dados (linha repetida ou digitada errada). Confira as extrações antes de concluir qualquer coisa.</p>`) +
+  sec('💾 Seus dados e segurança', `<p>Tudo fica guardado <b>só no seu celular</b>. Se você limpar os dados do navegador, perde tudo: faça backup em <b>Ajustes → Baixar arquivo</b> de vez em quando. Só restaure backups que <b>você mesmo</b> fez.</p>`) +
+  sec('🎲 Aba Jogar: modalidades e a conta honesta', `<p>É <b>simulação</b>: o app gera apostas, guarda em pasta e confere, mas não aposta de verdade, não paga prêmio e não indica banca. Serve para organizar e enxergar a matemática.</p>
+    <table class="tb"><tr><th>Modalidade</th><th>Como acerta</th><th>Paga*</th><th>Chance</th><th>Retorno/real</th></tr>
+    ${MODS.map(m => `<tr><td><b>${m.nome}</b></td><td>${m.id === 'grupo' ? 'o bicho do prêmio' : m.id === 'dezena' ? 'as 2 últimas dezenas' : m.id === 'centena' ? 'as 3 últimas' : m.id === 'milhar' ? 'a milhar exata' : 'os ' + (m.id === 'duque' ? '2' : '3') + ' bichos entre os 5 prêmios'}</td><td>${S.cfg.mult[m.id].toLocaleString('pt-BR')}x</td><td>${fmtChance(probAcerto(m.id, 'cab'))}</td><td><b>${evReal(m.id, 'cab', S.cfg.mult[m.id]).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b></td></tr>`).join('')}</table>
+    <p class="mu" style="font-size:12.5px">* Multiplicadores usuais na cabeça, editáveis em Ajustes; variam por banca. Chance do grupo/dezena/centena/milhar é por colocação (cabeça = 1º prêmio).</p>
+    ${ex('grupo na cabeça paga 18x com chance de 1 em 25: retorno esperado = 18 ÷ 25 = <b>0,72 por real</b>. Ou seja, no longo prazo a banca fica com ≈ 28% do que entra nessa modalidade. No duque e no terno a fatia da banca é ainda maior, como mostra a tabela.')}
+    <p><b>Cabeça × cercado:</b> na cabeça só vale o 1º prêmio e paga o multiplicador cheio. No cercado 1º ao 5º, cada prêmio acertado paga multiplicador ÷ 5 (grupo: 3,6x por prêmio) — é como dividir a aposta em 5. A chance de acertar pelo menos um sobe (grupo: 1 − (24/25)<sup>5</sup> ≈ ${pct(probAcerto('grupo', 'cerc'))}), mas o retorno médio por real é o mesmo. Confira a regra da sua banca: algumas pagam o cercado de outro jeito.</p>
+    <p><b>Duque e terno:</b> a chance é calculada por inclusão-exclusão sobre os 5 prêmios (duque ≈ ${fmtChance(probAcerto('duque', 'cab'))}; terno ≈ ${fmtChance(probAcerto('terno', 'cab'))}).</p>`) +
+  sec('📁 Pasta fechada, salvos e conferência', `<ol class="steps"><li>Na aba <b>Jogar → Gerar</b>, escolha modalidade, colocação, quantidade (slider) e valor. O painel mostra custo, chance do lote e perda média antes de gerar.</li><li>Ao gerar, as apostas nascem numa <b>pasta fechada</b>: toque em <b>Confirmar lote</b> para salvar todas sem abrir, ou em <b>Abrir e ver</b> para escolher aposta por aposta (confirmadas ou rascunho).</li><li>Em <b>Salvos</b> ficam as pastas, com placar da simulação. Em <b>Conferir</b>, informe as milhares dos 5 prêmios (pelo menos o 1º) e marque as pastas: as <b>premiadas vêm na frente</b>, com destaque.</li></ol>
+    <p><b>Conferência sozinha:</b> se o lote foi gerado com uma série e data alvo, quando essa extração entrar no app (coleta, Federal ou importação) a pasta confere sozinha. Lote gerado com o resultado já conhecido fica fora do placar.</p>
+    <p><b>Equilibrado × aleatório:</b> no equilibrado, uma busca gulosa evita repetir grupos e dezenas entre as apostas do lote, cobrindo o máximo de casos distintos (a chance do lote nas modalidades simples é exata pelas apostas distintas). Isso espalha o risco, mas <b>não muda o retorno médio</b> nem garante prêmio. O aleatório puro é o controle para comparar.</p>
+    <p><b>Teste no passado:</b> em Conferir, "E se tivesse apostado sempre…?" roda uma aposta fixa em todas as extrações reais da série. Sem dados carregados, ele não inventa nada.</p>`) +
+  sec('⚠️ O aviso honesto', `<p>Nenhuma estratégia, ranking ou previsão muda a chance de um sorteio: cada bicho tem 4% por prêmio, sempre. E toda modalidade paga menos que o justo: o retorno esperado por real fica abaixo de 1,00, então apostar de verdade perde dinheiro no longo prazo. O app existe para mostrar isso com números de verdade, em estudo e simulação.</p>`);
+}
+
+const VIEWS = { inicio: vInicio, jogar: vJogar, numeros: vNumeros, teste: vTeste, ranking: vRanking, ajustes: vAjustes, ajuda: vAjuda };
+function render() {
+  const s = serieAtual(); try { if (s) avanca(s); confereLotesAuto(); } catch (e) { console.error(e); }
+  nav(); $('#hdr').innerHTML = s ? `${serieNome(s)}<br>${serieDraws(s).length} extrações` : '';
+  $('#app').innerHTML = VIEWS[UI.tab]();
+}
+try { history.replaceState({ n: 0 }, '', '#inicio'); } catch (e) {}
+render();
+sincronizar(false);
+sincronizarRepo(false);
+setTimeout(calibrar, 800);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sincronizar(false); sincronizarRepo(false); } });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

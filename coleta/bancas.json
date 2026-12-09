@@ -1,0 +1,6 @@
+{
+  "_ajuda": "Cada fonte é uma página do site deunopostenacional.com.br (só o nome depois da barra) e o nome da banca no app. Ex.: a página https://deunopostenacional.com.br/jogo-do-bicho-sao-paulo/ vira {\"pagina\": \"jogo-do-bicho-sao-paulo\", \"banca\": \"SP\"}. Máximo de 30.",
+  "fontes": [
+    { "pagina": "deu-no-poste", "banca": "RJ" }
+  ]
+}
