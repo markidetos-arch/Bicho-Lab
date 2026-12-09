@@ -1,5 +1,5 @@
 // Bicho Stats Lab · service worker. Ao mudar o app, suba a versão aqui e em VERSAO no index.html
-const CACHE = 'bichostats-v5';
+const CACHE = 'bichostats-v6';
 const ARQ = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   // arquivo por arquivo: se um ícone ainda não estiver no repositório, o app instala e abre sem ele

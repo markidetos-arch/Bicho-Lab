@@ -336,7 +336,7 @@ const serieNome = s => { if (s === FED) return 'Loteria Federal (Caixa)'; const 
 
 /* ================= estado ================= */
 const KEY = 'bichostats-v1';
-const VERSAO = 5; // acompanha o cache do sw.js (bichostats-v5)
+const VERSAO = 6; // acompanha o cache do sw.js (bichostats-v6)
 const IDS = ['aleat', 'quentes', 'recentes', 'atrasados', 'previsao'], VOTANTES = ['quentes', 'recentes', 'atrasados'];
 const DEF = () => ({ draws: [], st: Object.create(null), lotes: [], cfg: { janela: 20, prevFix: 3, jogos: 2, valor: 1, qtd: 10, limite: 0, mult: Object.fromEntries(MODS.map(m => [m.id, m.mult])) }, serie: '', padB: '' });
 const emptySt = () => ({ score: {}, bt: null, prevs: [], calib: null, pend: null, rounds: [], hora: null });
@@ -1046,9 +1046,10 @@ function novoLote(apostas, st) {
   const l = { id: uidB(), ts: Date.now(), serie, alvo, mod: UI.mod, coloc: simples(UI.mod) ? UI.coloc : 'cab', modo: UI.modo, valor: S.cfg.valor, mult: S.cfg.mult[UI.mod], apostas: apostas.map(v => ({ v, st, sel: true })), res: null, resAuto: false, conhecido };
   S.lotes.push(l); return l;
 }
+function rolaParaLote(lid) { const el = document.getElementById('lote-' + lid); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function gerarLoteUI() {
   const l = novoLote(gerarApostas(UI.mod, S.cfg.qtd, UI.modo), 'novo');
-  save(); render();
+  save(); render(); rolaParaLote(l.id);
   toast(l.conhecido ? '📁 Lote fechado criado. ⚠️ O resultado dessa data já está no app: ele fica fora do placar.' : '📁 Lote fechado criado: confirme ou guarde como rascunho sem abrir, ou abra para escolher.', 4000);
 }
 function selAposta(lid, i) { const l = loteDe(lid); l.apostas[i].sel = !l.apostas[i].sel; save(); render(); }
@@ -1101,7 +1102,7 @@ function apostaRowHTML(l, a, i, rasc) {
 function loteNovoHTML(l) {
   const js = l.apostas.map((a, i) => [a, i]).filter(([a]) => a.st === 'novo'), nSel = js.filter(([a]) => a.sel).length, aberto = !!UI.aberto[l.id];
   const quando = new Date(l.ts).toLocaleDateString('pt-BR') + ' às ' + new Date(l.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  return `<div class="lote"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">📁</span><span><b>Lote fechado · ${js.length} aposta(s)</b><br><span class="mu">${quando} · ${MOD(l.mod).nome} ${colocNome(l.mod, l.coloc)} · ${l.modo === 'aleat' ? 'aleatório puro' : 'equilibrado'}${l.serie ? ' · ' + serieNome(l.serie) : ''}${l.alvo ? ' · alvo ' + br(l.alvo) : ''}</span></span></div>
+  return `<div class="lote" id="lote-${l.id}"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">📁</span><span><b>Lote fechado · ${js.length} aposta(s)</b><br><span class="mu">${quando} · ${MOD(l.mod).nome} ${colocNome(l.mod, l.coloc)} · ${l.modo === 'aleat' ? 'aleatório puro' : 'equilibrado'}${l.serie ? ' · ' + serieNome(l.serie) : ''}${l.alvo ? ' · alvo ' + br(l.alvo) : ''}</span></span></div>
     ${l.conhecido ? `<div class="note" style="color:var(--warn)">⚠️ O resultado da data alvo já estava no app ao gerar: este lote fica fora do placar.</div>` : ''}
     ${contaLoteHTML(l, (aberto ? js.filter(([a]) => a.sel) : js).map(([a]) => a.v))}
     <div class="grid2" style="margin-top:10px"><button class="btn" onclick="confirmarLoteB(${l.id})">Confirmar lote · ${brl(js.length * l.valor)}</button><button class="btn sec" onclick="UI.aberto[${l.id}]=!UI.aberto[${l.id}];render()">${aberto ? 'Fechar pasta' : 'Abrir e ver'}</button></div>
@@ -1140,7 +1141,7 @@ function vGerarB() {
     <div><label class="f">Data da extração alvo (automática: ${br(alvoAuto)})</label><input type="date" value="${okISO(UI.alvo) || alvoAuto}" onchange="UI.alvo=this.value;render()"></div></div>
     ${okISO(UI.alvo) ? `<div style="margin-top:8px;text-align:center"><button class="lnk" onclick="UI.alvo=null;render()">voltar ao alvo automático (${br(alvoAuto)})</button></div>` : ''}
     </details>`;
-  const novos = S.lotes.filter(l => l.apostas.some(a => a.st === 'novo'));
+  const novos = S.lotes.filter(l => l.apostas.some(a => a.st === 'novo')).slice().sort((a, b) => b.ts - a.ts || b.id - a.id);
   for (const l of novos) h += loteNovoHTML(l);
   const np = S.lotes.filter(l => l.apostas.some(a => a.st !== 'novo')).length;
   if (np) h += `<div class="row sp" style="margin-top:14px"><span class="mu">${np} pasta(s) em Salvos</span><button class="btn sec sm" onclick="UI.jsub='salvos';render()">Ver pastas</button></div>`;
