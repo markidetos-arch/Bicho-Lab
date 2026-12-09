@@ -336,7 +336,7 @@ const serieNome = s => { if (s === FED) return 'Loteria Federal (Caixa)'; const 
 
 /* ================= estado ================= */
 const KEY = 'bichostats-v1';
-const VERSAO = 3; // acompanha o cache do sw.js (bichostats-v3)
+const VERSAO = 4; // acompanha o cache do sw.js (bichostats-v4)
 const IDS = ['aleat', 'quentes', 'recentes', 'atrasados', 'previsao'], VOTANTES = ['quentes', 'recentes', 'atrasados'];
 const DEF = () => ({ draws: [], st: Object.create(null), lotes: [], cfg: { janela: 20, prevFix: 3, jogos: 2, valor: 1, qtd: 10, limite: 0, mult: Object.fromEntries(MODS.map(m => [m.id, m.mult])) }, serie: '', padB: '' });
 const emptySt = () => ({ score: {}, bt: null, prevs: [], calib: null, pend: null, rounds: [], hora: null });
@@ -1005,6 +1005,11 @@ function orcamentoHTML() {
   Chance de 1 aposta ser premiada: <b>${fmtChance(p1)}</b> · pelo menos uma no lote: <b>${lote.exata ? '' : '≈ '}${fmtChance(lote.p)}</b>${lote.exata ? ' <span class="mu">(conta exata pelas apostas distintas)</span>' : ' <span class="mu">(aproximação: as apostas não são independentes)</span>'}<br>
   Retorno esperado: <b>${ev.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por real</b> apostado — a banca fica com ≈ <b>${pct(1 - ev)}</b> no longo prazo. Neste lote, o retorno médio é ${brl(custo * ev)} e a perda média, <b>${brl(custo * (1 - ev))}</b>. <span class="mu">Cobertura/equilíbrio espalha as apostas e evita repetir grupos/dezenas, mas não muda essa média nem garante prêmio.</span>`;
 }
+function coberturaExplicacaoHTML() {
+  return `<div class="note" style="margin-top:10px">🧭 <b>O que é a “cobertura” do modo equilibrado?</b> É só <b>espalhar</b> as apostas do lote para não repetir o mesmo grupo/dezena: cada aposta cobre um caso diferente, então a chance de <i>pelo menos uma</i> acertar sobe. Exemplo: 10 apostas de grupo em 10 bichos diferentes têm <b>40%</b> de chance de um deles sair no 1º prêmio (10 de 25); repetir o mesmo bicho 10 vezes continua com <b>4%</b> (1 de 25) — só pagaria mais se aquele bicho saísse.<br>
+  ⚠️ <b>Não é “fechamento” com garantia de lucro</b> (no bicho isso não existe): cobrir tudo não vira ganho. Exemplo com o pagamento usual de 18x: 25 apostas de grupo de R$ 1, uma em cada bicho, custam <b>R$ 25</b> e um deles sai no 1º prêmio com certeza — mas paga 18x o valor de <b>uma</b> aposta, ou seja, tu recebe <b>R$ 18</b>, gastou R$ 25 e <b>perde R$ 7 garantidos</b>. É a banca ficando com ≈ <b>28%</b> (7 de 25).<br>
+  Resumindo: equilibrar troca prêmio grande e raro por acerto mais frequente e menor; <b>não prevê o sorteio, não muda a perda média</b> e não promete prêmio. É simulação e probabilidade, só isso.</div>`;
+}
 function orcAtualiza(el) {
   S.cfg.qtd = clamp(Math.trunc(+el.value) || 1, 1, 100);
   const sl = $('#qtdSliderB'), inp = $('#qtdInputB'), box = $('#orcBoxB'), btn = $('#gbtnB');
@@ -1037,11 +1042,12 @@ function novoLote(apostas, st) {
 function gerarLoteUI() {
   const l = novoLote(gerarApostas(UI.mod, S.cfg.qtd, UI.modo), 'novo');
   save(); render();
-  toast(l.conhecido ? '📁 Lote fechado criado. ⚠️ O resultado dessa data já está no app: ele fica fora do placar.' : '📁 Lote fechado criado: confirme sem abrir ou abra para escolher.', 4000);
+  toast(l.conhecido ? '📁 Lote fechado criado. ⚠️ O resultado dessa data já está no app: ele fica fora do placar.' : '📁 Lote fechado criado: confirme ou guarde como rascunho sem abrir, ou abra para escolher.', 4000);
 }
 function selAposta(lid, i) { const l = loteDe(lid); l.apostas[i].sel = !l.apostas[i].sel; save(); render(); }
 function selTodas(lid, v) { loteDe(lid).apostas.forEach(a => { if (a.st === 'novo') a.sel = v; }); save(); render(); }
 function confirmarLoteB(lid) { const l = loteDe(lid); l.apostas.forEach(a => { if (a.st === 'novo') a.sel = true; }); guardarLoteB(lid, 'salvo'); }
+function rascunhoLoteB(lid) { const l = loteDe(lid); l.apostas.forEach(a => { if (a.st === 'novo') a.sel = true; }); guardarLoteB(lid, 'rasc'); }
 function guardarLoteB(lid, st) {
   const l = loteDe(lid), marc = l.apostas.filter(a => a.st === 'novo' && a.sel);
   if (!marc.length) return toast('Marque alguma aposta');
@@ -1092,6 +1098,7 @@ function loteNovoHTML(l) {
     ${l.conhecido ? `<div class="note" style="color:var(--warn)">⚠️ O resultado da data alvo já estava no app ao gerar: este lote fica fora do placar.</div>` : ''}
     ${contaLoteHTML(l, (aberto ? js.filter(([a]) => a.sel) : js).map(([a]) => a.v))}
     <div class="grid2" style="margin-top:10px"><button class="btn" onclick="confirmarLoteB(${l.id})">Confirmar lote · ${brl(js.length * l.valor)}</button><button class="btn sec" onclick="UI.aberto[${l.id}]=!UI.aberto[${l.id}];render()">${aberto ? 'Fechar pasta' : 'Abrir e ver'}</button></div>
+    ${aberto ? '' : `<button class="btn sec" style="margin-top:8px;width:100%" onclick="rascunhoLoteB(${l.id})">Guardar lote como rascunho (${js.length})</button>`}
     ${aberto ? `<div class="row sp" style="margin-top:12px"><b>Apostas do lote</b><span><button class="lnk" onclick="selTodas(${l.id},true)">marcar todas</button> · <button class="lnk" onclick="selTodas(${l.id},false)">nenhuma</button></span></div>
     ${js.map(([a, i], n) => `<div class="game cand ${a.sel ? 'sel' : ''}" onclick="selAposta(${l.id},${i})"><div class="lbl"><span>${a.sel ? '☑' : '☐'} Aposta ${n + 1} · ${apostaTxt(l.mod, a.v)}</span></div>${apostaChips(l.mod, a.v)}</div>`).join('')}
     <button class="btn" style="margin-top:10px" ${nSel ? '' : 'disabled'} onclick="guardarLoteB(${l.id},'salvo')">Salvar ${nSel} marcadas · ${brl(nSel * l.valor)}</button>
@@ -1112,6 +1119,7 @@ function vGerarB() {
       : `<p class="mu" style="margin:0 0 10px">${MOD(UI.mod).nome}: os ${UI.mod === 'duque' ? '2' : '3'} bichos precisam aparecer entre os 5 prêmios, em qualquer posição.</p>`}
     <div class="seg"><button class="${UI.modo !== 'aleat' ? 'on' : ''}" onclick="UI.modo='equil';render()">🎯 Equilibrado (cobertura)</button><button class="${UI.modo === 'aleat' ? 'on' : ''}" onclick="UI.modo='aleat';render()">🎲 Aleatório puro</button></div>
     <p class="mu" style="margin:0 0 4px;font-size:12.5px">${UI.modo === 'aleat' ? 'Controle: sorteia sem critério, repetindo grupos/dezenas à vontade.' : 'Busca gulosa minimizando a repetição de grupos e dezenas entre as apostas do lote, para cobrir o máximo de casos distintos. Não prevê o sorteio.'}</p>
+    ${coberturaExplicacaoHTML()}
     <label class="f">Quantas apostas gerar</label>
     <input type="range" id="qtdSliderB" min="1" max="100" value="${S.cfg.qtd}" oninput="orcAtualiza(this)">
     <div class="row" style="flex-wrap:nowrap"><input type="number" id="qtdInputB" inputmode="numeric" min="1" max="100" value="${S.cfg.qtd}" style="width:80px" oninput="orcAtualiza(this)">
@@ -1368,9 +1376,9 @@ function vAjuda() {
     ${ex('grupo na cabeça paga 18x com chance de 1 em 25: retorno esperado = 18 ÷ 25 = <b>0,72 por real</b>. Ou seja, no longo prazo a banca fica com ≈ 28% do que entra nessa modalidade. No duque e no terno a fatia da banca é ainda maior, como mostra a tabela.')}
     <p><b>Cabeça × cercado:</b> na cabeça só vale o 1º prêmio e paga o multiplicador cheio. No cercado 1º ao 5º, cada prêmio acertado paga multiplicador ÷ 5 (grupo: 3,6x por prêmio) — é como dividir a aposta em 5. A chance de acertar pelo menos um sobe (grupo: 1 − (24/25)<sup>5</sup> ≈ ${pct(probAcerto('grupo', 'cerc'))}), mas o retorno médio por real é o mesmo. Confira a regra da sua banca: algumas pagam o cercado de outro jeito.</p>
     <p><b>Duque e terno:</b> a chance é calculada por inclusão-exclusão sobre os 5 prêmios (duque ≈ ${fmtChance(probAcerto('duque', 'cab'))}; terno ≈ ${fmtChance(probAcerto('terno', 'cab'))}).</p>`) +
-  sec('📁 Pasta fechada, salvos e conferência', `<ol class="steps"><li>Na aba <b>Jogar → Gerar</b>, escolha modalidade, colocação, quantidade (slider) e valor. O painel mostra custo, chance do lote e perda média antes de gerar.</li><li>Ao gerar, as apostas nascem numa <b>pasta fechada</b>: toque em <b>Confirmar lote</b> para salvar todas sem abrir, ou em <b>Abrir e ver</b> para escolher aposta por aposta (confirmadas ou rascunho).</li><li>Em <b>Salvos</b> ficam as pastas, com placar da simulação. Em <b>Conferir</b>, informe as milhares dos 5 prêmios (pelo menos o 1º) e marque as pastas: as <b>premiadas vêm na frente</b>, com destaque.</li></ol>
+  sec('📁 Pasta fechada, salvos e conferência', `<ol class="steps"><li>Na aba <b>Jogar → Gerar</b>, escolha modalidade, colocação, quantidade (slider) e valor. O painel mostra custo, chance do lote e perda média antes de gerar.</li><li>Ao gerar, as apostas nascem numa <b>pasta fechada</b>: toque em <b>Confirmar lote</b> para salvar todas sem abrir, em <b>Guardar lote como rascunho</b> para guardar todas como rascunho também sem abrir, ou em <b>Abrir e ver</b> para escolher aposta por aposta (confirmadas ou rascunho).</li><li>Em <b>Salvos</b> ficam as pastas, com placar da simulação. Em <b>Conferir</b>, informe as milhares dos 5 prêmios (pelo menos o 1º) e marque as pastas: as <b>premiadas vêm na frente</b>, com destaque.</li></ol>
     <p><b>Conferência sozinha:</b> se o lote foi gerado com uma série e data alvo, quando essa extração entrar no app (coleta, Federal ou importação) a pasta confere sozinha. Lote gerado com o resultado já conhecido fica fora do placar.</p>
-    <p><b>Equilibrado × aleatório:</b> no equilibrado, uma busca gulosa evita repetir grupos e dezenas entre as apostas do lote, cobrindo o máximo de casos distintos (a chance do lote nas modalidades simples é exata pelas apostas distintas). Isso espalha o risco, mas <b>não muda o retorno médio</b> nem garante prêmio. O aleatório puro é o controle para comparar.</p>
+    <p><b>Equilibrado × aleatório:</b> no equilibrado, uma busca gulosa evita repetir grupos e dezenas entre as apostas do lote, cobrindo o máximo de casos distintos (a chance do lote nas modalidades simples é exata pelas apostas distintas). Isso espalha o risco, mas <b>não muda o retorno médio</b> nem garante prêmio — não é “fechamento” com garantia: 25 apostas de grupo de R$ 1, uma em cada bicho, custam R$ 25 e pagam R$ 18 com certeza (18x uma aposta), perda garantida de R$ 7, a banca ficando com ≈ 28%. O aleatório puro é o controle para comparar.</p>
     <p><b>Teste no passado:</b> em Conferir, "E se tivesse apostado sempre…?" roda uma aposta fixa em todas as extrações reais da série. Sem dados carregados, ele não inventa nada.</p>`) +
   sec('⚠️ O aviso honesto', `<p>Nenhuma estratégia, ranking ou previsão muda a chance de um sorteio: cada bicho tem 4% por prêmio, sempre. E toda modalidade paga menos que o justo: o retorno esperado por real fica abaixo de 1,00, então apostar de verdade perde dinheiro no longo prazo. O app existe para mostrar isso com números de verdade, em estudo e simulação.</p>`);
 }
