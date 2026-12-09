@@ -255,34 +255,48 @@ function gerarApostas(id, n, modo) {
   const out = [];
   if (modo === 'aleat') { for (let i = 0; i < n; i++) out.push(apostaAleatoria(id)); return out; }
   const freqG = Array(NB + 1).fill(0), freqD = Array(100).fill(0), freqE = new Map();
-  const chave = v => v.join('-');
+  const simplesId = simples(id);
+  // ordem de desempate sorteada uma vez por lote (antes: Math.random() dentro do
+  // comparador do sort, a cada aposta — caro e inconsistente)
+  const embaralha = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const posG = Array(NB + 1), posD = Array(100);
+  embaralha(Array.from({ length: NB }, (_, i) => i + 1)).forEach((g, i) => posG[g] = i);
+  embaralha(Array.from({ length: 100 }, (_, d) => d)).forEach((d, i) => posD[d] = i);
+  const chave = v => simplesId ? v[0] : v.length === 2 ? v[0] * 32 + v[1] : (v[0] * 32 + v[1]) * 32 + v[2];
   const custo = v => {
     let c = (freqE.get(chave(v)) || 0) * 1000;
-    for (const g of gruposDeAposta(id, v)) c += (2 * freqG[g] + 1) * 10; // custo marginal de freq^2: penaliza repetir grupo ja frequente
-    const d = dezenaDeAposta(id, v); if (d != null) c += (2 * freqD[d] + 1) * 4;
+    if (id === 'grupo') c += (2 * freqG[v[0]] + 1) * 10; // custo marginal de freq^2: penaliza repetir grupo ja frequente
+    else if (simplesId) { const d = v[0] % 100; c += (2 * freqG[grupo(d)] + 1) * 10 + (2 * freqD[d] + 1) * 4; }
+    else for (const g of v) c += (2 * freqG[g] + 1) * 10;
     return c;
   };
+  // candidatas guiadas + custo mínimo teórico (para parar a varredura ao atingi-lo)
   const guiadas = () => {
-    const cand = [], porFreqG = Array.from({ length: NB }, (_, i) => i + 1).sort((a, b) => freqG[a] - freqG[b] || Math.random() - .5);
-    if (id === 'grupo') porFreqG.slice(0, 5).forEach(g => cand.push([g]));
-    else if (id === 'duque' || id === 'terno') { const k = id === 'duque' ? 2 : 3, pool = porFreqG.slice(0, 10);
+    const cand = [], porFreqG = Array.from({ length: NB }, (_, i) => i + 1).sort((a, b) => freqG[a] - freqG[b] || posG[a] - posG[b]);
+    if (id === 'grupo') { porFreqG.slice(0, 5).forEach(g => cand.push([g])); return [cand, (2 * freqG[porFreqG[0]] + 1) * 10]; }
+    if (id === 'duque' || id === 'terno') { const k = id === 'duque' ? 2 : 3, pool = porFreqG.slice(0, 10);
       cand.push(porFreqG.slice(0, k).sort((a, b) => a - b)); // os k grupos menos frequentes sempre entram na disputa
       const base = porFreqG.slice(0, 7);
       for (let a = 0; a < base.length; a++) for (let b = a + 1; b < base.length; b++) { if (k === 2) cand.push([base[a], base[b]].sort((x, y) => x - y)); else for (let c = b + 1; c < base.length; c++) cand.push([base[a], base[b], base[c]].sort((x, y) => x - y)); }
-      for (let t = 0; t < 24; t++) { const s = new Set(); while (s.size < k) s.add(pool[Math.random() * pool.length | 0]); cand.push([...s].sort((a, b) => a - b)); } }
-    else {
-      const dz = Array.from({ length: 100 }, (_, d) => d).sort((a, b) => (freqD[a] * 4 + freqG[grupo(a)] * 10) - (freqD[b] * 4 + freqG[grupo(b)] * 10) || Math.random() - .5).slice(0, 12);
-      for (const d of dz) cand.push(id === 'dezena' ? [d] : id === 'centena' ? [(Math.random() * 10 | 0) * 100 + d] : [(Math.random() * 100 | 0) * 100 + d]);
-    }
-    return cand;
+      for (let t = 0; t < 24; t++) { const s2 = new Set(); while (s2.size < k) s2.add(pool[Math.random() * pool.length | 0]); cand.push([...s2].sort((a, b) => a - b)); }
+      return [cand, porFreqG.slice(0, k).reduce((a, g) => a + (2 * freqG[g] + 1) * 10, 0)]; }
+    const nota = Array.from({ length: 100 }, (_, d) => freqD[d] * 4 + freqG[grupo(d)] * 10);
+    const dz = Array.from({ length: 100 }, (_, d) => d).sort((a, b) => nota[a] - nota[b] || posD[a] - posD[b]).slice(0, 12);
+    for (const d of dz) cand.push(id === 'dezena' ? [d] : id === 'centena' ? [(Math.random() * 10 | 0) * 100 + d] : [(Math.random() * 100 | 0) * 100 + d]);
+    return [cand, 14 + 2 * nota[dz[0]]];
   };
+  // candidatas aleatórias de reserva: menos em lote grande (as guiadas já acham o ótimo quase sempre)
+  const extras = n <= 25 ? 60 : n <= 50 ? 36 : 24;
   while (out.length < n) {
-    let best = null, bc = Infinity;
-    const cand = guiadas(); for (let t = 0; t < 60; t++) cand.push(apostaAleatoria(id));
-    for (const v of cand) { const c = custo(v) + Math.random() * .01; if (c < bc) { bc = c; best = v; } }
+    let best = null, bc = Infinity, bc0 = Infinity;
+    const [cand, minC] = guiadas();
+    const avalia = v => { const c0 = custo(v), c = c0 + Math.random() * .01; if (c < bc) { bc = c; bc0 = c0; best = v; } return c0; };
+    for (const v of cand) avalia(v);
+    if (bc0 > minC) for (let t = 0; t < extras; t++) if (avalia(apostaAleatoria(id)) <= minC) break; // custo ótimo: não adianta varrer o resto
     out.push(best);
-    for (const g of gruposDeAposta(id, best)) freqG[g]++;
-    const d = dezenaDeAposta(id, best); if (d != null) freqD[d]++;
+    if (id === 'grupo') freqG[best[0]]++;
+    else if (simplesId) { const d = best[0] % 100; freqG[grupo(d)]++; freqD[d]++; }
+    else for (const g of best) freqG[g]++;
     freqE.set(chave(best), (freqE.get(chave(best)) || 0) + 1);
   }
   return out;
@@ -338,7 +352,7 @@ const serieNome = s => { if (s === FED) return 'Loteria Federal (Caixa)'; const 
 
 /* ================= estado ================= */
 const KEY = 'bichostats-v1';
-const VERSAO = 7; // acompanha o cache do sw.js (bichostats-v7)
+const VERSAO = 8; // acompanha o cache do sw.js (bichostats-v8)
 const IDS = ['aleat', 'quentes', 'recentes', 'atrasados', 'previsao'], VOTANTES = ['quentes', 'recentes', 'atrasados'];
 const DEF = () => ({ draws: [], st: Object.create(null), lotes: [], cfg: { janela: 20, prevFix: 3, jogos: 2, valor: 1, qtd: 10, limite: 0, mult: Object.fromEntries(MODS.map(m => [m.id, m.mult])) }, serie: '', padB: '' });
 const emptySt = () => ({ score: {}, bt: null, prevs: [], calib: null, pend: null, rounds: [], hora: null });
@@ -398,7 +412,11 @@ function limpa(o) {
 }
 let S;
 try { S = limpa(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = DEF(); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Não consegui salvar no aparelho'); } }
+// salvar serializa o estado inteiro (pode passar de 1 MB): fora do caminho do toque,
+// coalescendo toques seguidos; ao esconder/fechar o app, grava na hora (saveAgora)
+let _saveT = null;
+function save() { if (_saveT) return; _saveT = setTimeout(() => { _saveT = null; saveAgora(); }, 150); }
+function saveAgora() { if (_saveT) { clearTimeout(_saveT); _saveT = null; } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Não consegui salvar no aparelho'); } }
 function stOf(s) { if (!S.st[s]) { S.st[s] = emptySt(); const hh = s === FED ? 19 : (s.split('|')[1].match(/^(\d{2})H$/) || [])[1]; if (hh != null) S.st[s].hora = +hh; } return S.st[s]; }
 
 /* caches: _V muda sempre que os sorteios mudam */
@@ -406,6 +424,11 @@ let _V = 0; const _c = {};
 function dmap() { if (_c.dmV !== _V) { _c.dm = new Map(S.draws.map(d => [keyDe(d), d])); _c.dmV = _V; } return _c.dm; }
 function listaSeries() { if (_c.lsV !== _V) { const c = new Map(); for (const d of S.draws) { const s = serieDe(d); c.set(s, (c.get(s) || 0) + 1); } _c.ls = [...c.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); _c.lsV = _V; } return _c.ls; }
 function serieAtual() { const L = listaSeries(); if (!L.length) return ''; if (!L.some(([s]) => s === S.serie)) S.serie = L[0][0]; return S.serie; }
+function drawNaData(s, data) { // extração da série naquela data, sem varrer a série toda a cada render
+  if (_c.ddV !== _V) { _c.dd = new Map(); _c.ddV = _V; }
+  let m = _c.dd.get(s); if (!m) { m = new Map(); for (const d of serieDraws(s)) if (!m.has(d.d)) m.set(d.d, d); _c.dd.set(s, m); }
+  return m.get(data);
+}
 function serieDraws(s) {
   if (_c.sdV !== _V) { _c.sd = new Map(); _c.sdV = _V; }
   let r = _c.sd.get(s); if (!r) { r = S.draws.filter(d => serieDe(d) === s).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.c || 0) - (b.c || 0)); _c.sd.set(s, r); }
@@ -482,14 +505,18 @@ function lider(sc, T) { const r = ranking(sc), ok = prevStatus(T).ok, l = r.find
 
 /* ================= previsão por votação (NÃO é o resultado real) ================= */
 // cada estratégia ordena os 25 bichos (1º = 25 pts … 25º = 1 pt); o voto vale 3, 2 ou 1 conforme a posição dela no ranking
+const _consCache = new WeakMap(); // h -> {n, chave, P}: render repetido não revota
 function consenso(h, sc = {}) {
   const temDados = VOTANTES.some(id => sc[id] && sc[id].j);
   const ord = temDados ? ranking(sc).map(r => r.s.id).filter(id => VOTANTES.includes(id)) : VOTANTES;
+  const chaveC = S.cfg.janela + '|' + ord.join(',') + '|' + (temDados ? 1 : 0), hitC = _consCache.get(h);
+  if (hitC && hitC.n === h.n && hitC.chave === chaveC) return hitC.P;
   const pesos = {}; ord.forEach((id, i) => pesos[id] = temDados ? 3 - i : 2);
   const pts = Array(NB + 1).fill(0), todos = Array.from({ length: NB }, (_, i) => i + 1);
   for (const id of VOTANTES) { const w = STRATS.find(s => s.id === id).w(h); todos.slice().sort((a, b) => w[b] - w[a] || a - b).forEach((g, i) => { pts[g] += (NB - i) * pesos[id]; }); }
   const ordem = todos.slice().sort((a, b) => pts[b] - pts[a] || a - b);
-  return { pts, ordem, pesos, m: toMask(ordem.slice(0, K)), beirada: ordem.slice(K, K + 3) };
+  const P = { pts, ordem, pesos, m: toMask(ordem.slice(0, K)), beirada: ordem.slice(K, K + 3) };
+  _consCache.set(h, { n: h.n, chave: chaveC, P }); return P;
 }
 // uma previsão (ou um jogo sombra) vale para a 1ª extração da série com data depois da última conhecida
 // e sorteada depois da trava: dia seguinte, ou o mesmo dia se a trava foi antes do horário da extração
@@ -502,7 +529,7 @@ function aplica(T, shadow, p) { for (const sid in shadow) { const sc = T.score[s
 // confere o que estava pendente e já abre a próxima extração (jogos sombra e previsão travada)
 function avanca(s) {
   if (!s) return; const T = stOf(s), D = serieDraws(s); let mudou = false;
-  const alvo = x => D.find(d => alvoOk(x, d, T));
+  const alvo = x => { let lo = 0, hi = D.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (D[mid].d <= x.after) lo = mid + 1; else hi = mid; } for (let i = lo; i < D.length; i++) { if (alvoOk(x, D[i], T)) return D[i]; if (D[i].d > isoLocal(x.ts)) break; } return undefined; };
   if (T.pend) { const d = alvo(T.pend); if (d) { aplica(T, T.pend.shadow, d.p); T.rounds.push({ k: keyDe(d), shadow: T.pend.shadow }); if (T.rounds.length > 500) T.rounds = T.rounds.slice(-500); T.pend = null; mudou = true; } }
   for (const x of T.prevs) if (x.hits == null) { const d = alvo(x); if (d) { x.k = keyDe(d); x.hits = hitsM(x.m, d.p); x.cab = cabM(x.m, d.p) ? 1 : 0; mudou = true; } }
   if (D.length >= 30) {
@@ -925,14 +952,24 @@ function vNumeros() {
 
 function vTeste() {
   if (!S.draws.length) return semDados();
-  const s = serieAtual(), D = serieDraws(s), J = UI.testeJ, ds = J === 'todas' ? D : D.slice(-J), h = new Hist(); ds.forEach(d => h.add(d.p));
-  const n = h.n, PS = [0, 1, 2, 3, 4];
-  const T = [{ nome: 'Bichos · 5 prêmios juntos', obs: h.cnt.slice(1), t: 'b', jt: 1 }, ...PS.map(k => ({ nome: `Bichos · ${k + 1}º prêmio`, obs: h.cp[k].slice(1), t: 'b' })),
-    { nome: 'Dezenas · 5 prêmios juntos', obs: h.dz.slice(), t: 'd', jt: 1 }, ...PS.map(k => ({ nome: `Dezenas · ${k + 1}º prêmio`, obs: h.dp[k].slice(), t: 'd' }))];
-  const M = T.length, aB = 0.05 / M;
-  const R = T.map(t => { const q = quiq(t.obs), fator = t.t === 'b' ? 1.25 : 1.5; let v;
-    if (q.E < 5) v = { txt: '⏳ poucos dados', cls: '' }; else if (q.p < aB) v = { txt: '⚠️ tem desvio', cls: 'bad' }; else if (q.p < 0.05) v = { txt: '🟡 desvio fraco', cls: 'wn' }; else v = { txt: '✅ sem sinal de desvio', cls: 'ok' };
-    return { ...t, ...q, v, fator, pw: q.N ? poder(q.N, q.k, fator, aB) : 0, n80: Math.ceil(nPara80(q.k, fator, aB) / (t.jt ? NP : 1)), nMin: Math.ceil(5 * q.k / (t.jt ? NP : 1)) }; });
+  const s = serieAtual(), D = serieDraws(s), J = UI.testeJ;
+  // os 12 testes (qui-quadrado + poder) só mudam quando os dados/janela mudam: cacheados,
+  // senão cada render desta aba recalculava tudo (a conta mais pesada do app)
+  const chaveT = s + '|' + _V + '|' + J;
+  if (!_c.teste || _c.teste.chave !== chaveT) {
+    const ds = J === 'todas' ? D : D.slice(-J), h = new Hist(); ds.forEach(d => h.add(d.p));
+    const PS = [0, 1, 2, 3, 4];
+    const T = [{ nome: 'Bichos · 5 prêmios juntos', obs: h.cnt.slice(1), t: 'b', jt: 1 }, ...PS.map(k => ({ nome: `Bichos · ${k + 1}º prêmio`, obs: h.cp[k].slice(1), t: 'b' })),
+      { nome: 'Dezenas · 5 prêmios juntos', obs: h.dz.slice(), t: 'd', jt: 1 }, ...PS.map(k => ({ nome: `Dezenas · ${k + 1}º prêmio`, obs: h.dp[k].slice(), t: 'd' }))];
+    const M = T.length, aB = 0.05 / M;
+    const R = T.map(t => { const q = quiq(t.obs), fator = t.t === 'b' ? 1.25 : 1.5; let v;
+      if (q.E < 5) v = { txt: '⏳ poucos dados', cls: '' }; else if (q.p < aB) v = { txt: '⚠️ tem desvio', cls: 'bad' }; else if (q.p < 0.05) v = { txt: '🟡 desvio fraco', cls: 'wn' }; else v = { txt: '✅ sem sinal de desvio', cls: 'ok' };
+      return { ...t, ...q, v, fator, pw: q.N ? poder(q.N, q.k, fator, aB) : 0, n80: Math.ceil(nPara80(q.k, fator, aB) / (t.jt ? NP : 1)), nMin: Math.ceil(5 * q.k / (t.jt ? NP : 1)) }; });
+    _c.teste = { chave: chaveT, n: h.n, R };
+  }
+  const { n, R } = _c.teste, M = R.length, aB = 0.05 / M;
+  const chaveH = chaveT + '|' + JSON.stringify(UI.stOpen);
+  if (_c.testeHTML && _c.testeHTML.chave === chaveH) return _c.testeHTML.html;
   const cont = c => R.filter(r => r.v.cls === c).length;
   let html = serieBar() + `<div class="card"><h2>🧪 Os sorteios parecem honestos?</h2>
     <div class="seg">${[['todas', `Todas (${D.length})`], [1000, 'Últimas 1.000'], [300, 'Últimas 300']].map(([v, t]) => `<button class="${String(UI.testeJ) === String(v) ? 'on' : ''}" onclick="UI.testeJ=${typeof v === 'number' ? v : "'todas'"};render()">${t}</button>`).join('')}</div>
@@ -949,7 +986,7 @@ function vTeste() {
       <p class="mu" style="margin:6px 0">Mais acima do esperado: ${top.map(([v, i]) => `${lb(i)} (${fx(v)})`).join(', ')}<br>Mais abaixo: ${bot.map(([v, i]) => `${lb(i)} (${fx(v)})`).join(', ')}<br><span style="font-size:12px">Número = desvios-padrão. Entre −2 e +2 é normal; com ${r.k} categorias, é comum ${r.k === 25 ? '1 ou 2' : '4 ou 5'} passarem disso por acaso.</span></p>
       ${r.t === 'b' ? `<div style="margin:8px 0">${r.res.map((x, i) => `<div class="res"><span>${lb(i)}</span><span class="rb"><i class="${x < 0 ? 'n' : ''}" style="${x < 0 ? `right:50%;width:${Math.min(50, -x * 10)}%` : `left:50%;width:${Math.min(50, x * 10)}%`}"></i></span><span class="mu" style="text-align:right">${fx(x)}</span></div>`).join('')}</div>` : ''}
       <p class="mu" style="margin:6px 0 0">🔍 Força do teste: com estes dados, a chance de perceber ${r.t === 'b' ? 'um bicho saindo 5% em vez de 4%' : 'uma dezena saindo 1,5% em vez de 1%'} é ≈ <b>${pct(r.pw)}</b>. Para 80%, ≈ ${int(r.n80)} extrações.</p></details></div>`; }).join('')}</div>`;
-  return html;
+  _c.testeHTML = { chave: chaveH, html }; return html;
 }
 
 function rankList(sc, T, unit) {
@@ -987,6 +1024,8 @@ function usarBT() { const T = stOf(serieAtual()); if (!T.bt) return; T.score = J
 // organização: o app não aposta, não paga prêmio e não indica banca.
 let _uidB = 0; function uidB() { _uidB = Math.max(Date.now(), _uidB + 1); return _uidB; }
 const loteDe = id => S.lotes.find(l => l.id === id);
+const _quandoMemo = new WeakMap(); // lote -> {ts, txt}
+const quandoDe = l => { const m = _quandoMemo.get(l); if (m && m.ts === l.ts) return m.txt; const txt = new Date(l.ts).toLocaleDateString('pt-BR') + ' às ' + new Date(l.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); _quandoMemo.set(l, { ts: l.ts, txt }); return txt; };
 const colocNome = (id, coloc) => !simples(id) ? '1º ao 5º prêmio' : coloc === 'cerc' ? 'cercado 1º ao 5º' : 'na cabeça (1º prêmio)';
 function apostaTxt(id, v) {
   if (id === 'grupo') return `Grupo ${pad2(v[0])} ${BICHOS[v[0]]}`;
@@ -1028,8 +1067,9 @@ function contaLoteHTML(l, vs) {
   🧮 Chance de pelo menos uma premiada: <b>${c.exata ? '' : '≈ '}${fmtChance(c.p)}</b> · custo ${brl(custo)} · retorno médio ${brl(custo * ev)} (perda média ${brl(custo * (1 - ev))}). <span class="mu">Isso não prevê o sorteio e não garante prêmio.</span></div>`;
 }
 function gastoMesSim() {
-  const agora = new Date();
-  return S.lotes.filter(l => !l.conhecido).reduce((a, l) => { const d = new Date(l.ts); return d.getMonth() === agora.getMonth() && d.getFullYear() === agora.getFullYear() ? a + l.apostas.filter(x => x.st === 'salvo').length * l.valor : a; }, 0);
+  const agora = new Date(), mes = agora.getMonth(), ano = agora.getFullYear(); let total = 0;
+  for (const l of S.lotes) { if (l.conhecido) continue; const d = new Date(l.ts); if (d.getMonth() !== mes || d.getFullYear() !== ano) continue; let n = 0; for (const x of l.apostas) if (x.st === 'salvo') n++; total += n * l.valor; }
+  return total;
 }
 function checaLimiteSim(custo, chave) {
   const lim = S.cfg.limite || 0;
@@ -1040,12 +1080,12 @@ function somaDias(iso, n) { const [y, m, d] = iso.split('-').map(Number); return
 function alvoAutomatico() {
   const serie = serieAtual(), hoje = isoLocal(Date.now());
   if (serie === FED && S.prox && okISO(S.prox.d) && S.prox.d >= hoje) return S.prox.d;
-  if (serie && serieDraws(serie).some(d => d.d >= hoje)) return somaDias(serieDraws(serie).at(-1).d, 1);
+  const D = serie ? serieDraws(serie) : []; if (D.length && D.at(-1).d >= hoje) return somaDias(D.at(-1).d, 1);
   return hoje;
 }
 function novoLote(apostas, st) {
   const serie = serieAtual(), alvo = okISO(UI.alvo) || alvoAutomatico();
-  const conhecido = !!(serie && serieDraws(serie).some(d => d.d === alvo));
+  const conhecido = !!(serie && drawNaData(serie, alvo));
   const l = { id: uidB(), ts: Date.now(), serie, alvo, mod: UI.mod, coloc: simples(UI.mod) ? UI.coloc : 'cab', modo: UI.modo, valor: S.cfg.valor, mult: S.cfg.mult[UI.mod], apostas: apostas.map(v => ({ v, st, sel: true })), res: null, resAuto: false, conhecido };
   S.lotes.push(l); return l;
 }
@@ -1092,19 +1132,20 @@ function confereLotesAuto() {
   let mudou = false;
   for (const l of S.lotes) {
     if (l.res || l.conhecido || !l.serie || !l.alvo || !l.apostas.some(a => a.st !== 'novo')) continue;
-    const d = serieDraws(l.serie).find(x => x.d === l.alvo);
+    const d = drawNaData(l.serie, l.alvo);
     if (d) { l.res = d.p.slice(); l.resAuto = true; mudou = true; }
   }
   if (mudou) save();
 }
-const ganhoAposta = (l, a) => l.res ? conferirAposta(l.mod, l.coloc, a.v, l.res, l.mult, l.valor) : { ganho: 0, hits: [], parcial: false };
+const SEM_GANHO = { ganho: 0, hits: [], parcial: false }, _ganhoMemo = new WeakMap(); // aposta -> {res, r}
+const ganhoAposta = (l, a) => { if (!l.res) return SEM_GANHO; const m = _ganhoMemo.get(a); if (m && m.res === l.res) return m.r; const r = conferirAposta(l.mod, l.coloc, a.v, l.res, l.mult, l.valor); _ganhoMemo.set(a, { res: l.res, r }); return r; };
 function apostaRowHTML(l, a, i, rasc) {
   const r = ganhoAposta(l, a), prem = r.ganho > 0;
   return `<div class="game ${prem ? 'win' : ''}"><div class="lbl"><span>${rasc ? 'Rascunho' : 'Aposta'} ${i + 1} · ${apostaTxt(l.mod, a.v)}</span>${prem ? `<span class="winbadge">🏆 ${brl(r.ganho)}${r.hits.length ? ' · ' + r.hits.map(h => (h + 1) + 'º').join(', ') : ''}</span>` : l.res ? '<span>sem prêmio</span>' : ''}</div>${apostaChips(l.mod, a.v, prem ? r.hits : null)}</div>`;
 }
 function loteNovoHTML(l) {
   const js = l.apostas.map((a, i) => [a, i]).filter(([a]) => a.st === 'novo'), nSel = js.filter(([a]) => a.sel).length, aberto = !!UI.aberto[l.id];
-  const quando = new Date(l.ts).toLocaleDateString('pt-BR') + ' às ' + new Date(l.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const quando = quandoDe(l);
   return `<div class="lote" id="lote-${l.id}"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">📁</span><span><b>Lote fechado · ${js.length} aposta(s)</b><br><span class="mu">${quando} · ${MOD(l.mod).nome} ${colocNome(l.mod, l.coloc)} · ${l.modo === 'aleat' ? 'aleatório puro' : 'equilibrado'}${l.serie ? ' · ' + serieNome(l.serie) : ''}${l.alvo ? ' · alvo ' + br(l.alvo) : ''}</span></span></div>
     ${l.conhecido ? `<div class="note" style="color:var(--warn)">⚠️ O resultado da data alvo já estava no app ao gerar: este lote fica fora do placar.</div>` : ''}
     ${contaLoteHTML(l, (aberto ? js.filter(([a]) => a.sel) : js).map(([a]) => a.v))}
@@ -1172,24 +1213,35 @@ function vSalvosB() {
     <p class="mu" style="margin:10px 0 0">${p.n} aposta(s) confirmada(s) · ${p.prem} premiada(s). Lotes gerados com o resultado já conhecido ficam fora do placar.</p></div>`;
   if (!pastas.length) return h + `<div class="card"><h2>Pastas</h2><p class="mu" style="margin:0">Ainda não tem nada aqui. Gere um lote na aba Gerar e confirme (sem abrir, se quiser): ele vira uma pasta aqui, com data, modalidade e conferência.</p></div>`;
   const f = UI.pastaF || 'todas';
-  const ganhoLote = l => l.apostas.filter(a => a.st === 'salvo').reduce((x, a) => x + ganhoAposta(l, a).ganho, 0);
-  const list = pastas.filter(l => f === 'todas' || (f === 'pend' && !l.res) || (f === 'prem' && ganhoLote(l) > 0));
-  h += `<div class="seg">${[['todas', 'Todas'], ['pend', 'Aguardando'], ['prem', '🏆 Premiadas']].map(([k, n]) => `<button class="${f === k ? 'on' : ''}" onclick="UI.pastaF='${k}';render()">${n}</button>`).join('')}</div>`;
+  // contas da capa em uma passada por pasta (ganho memoizado); o conteúdo (todas as
+  // apostas) só entra no HTML da pasta aberta — fechada, só a capa, senão o celular
+  // tinha que montar centenas de linhas escondidas a cada abertura da aba
+  const infos = pastas.map(l => { let nSv = 0, nRs = 0, ganho = 0, teria = 0;
+    for (const a of l.apostas) { if (a.st === 'salvo') { nSv++; ganho += ganhoAposta(l, a).ganho; } else if (a.st === 'rasc') { nRs++; teria += ganhoAposta(l, a).ganho; } }
+    return { l, nSv, nRs, ganho, teria }; });
+  const list = infos.filter(x => f === 'todas' || (f === 'pend' && !x.l.res) || (f === 'prem' && x.ganho > 0));
+  h += `<div class="seg">${[['todas', 'Todas'], ['pend', 'Aguardando'], ['prem', '🏆 Premiadas']].map(([k, n]) => `<button class="${f === k ? 'on' : ''}" onclick="UI.pastaF='${k}';UI.pastaN=30;render()">${n}</button>`).join('')}</div>`;
   if (!list.length) return h + `<div class="card"><p class="mu" style="margin:0">Nenhuma pasta nesse filtro.</p></div>`;
-  return h + list.map(l => {
-    const sv = l.apostas.map((a, i) => [a, i]).filter(([a]) => a.st === 'salvo'), rs = l.apostas.map((a, i) => [a, i]).filter(([a]) => a.st === 'rasc');
-    const ganho = ganhoLote(l), teria = rs.reduce((x, [a]) => x + ganhoAposta(l, a).ganho, 0);
-    const quando = new Date(l.ts).toLocaleDateString('pt-BR') + ' às ' + new Date(l.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const mostrar = UI.pastaN || 30, visiveis = list.slice(0, mostrar);
+  h += visiveis.map(({ l, nSv, nRs, ganho, teria }) => {
+    const quando = quandoDe(l);
     const st = !l.res ? `<span class="pill wn">⏳ aguardando</span>` : ganho ? `<span class="pill ok">🏆 ${brl(ganho)}</span>` : teria ? `<span class="pill wn">💡 ${brl(teria)}</span>` : `<span class="pill">sem prêmio</span>`;
-    const ordena = arr => arr.slice().sort((x, y) => ganhoAposta(l, y[0]).ganho - ganhoAposta(l, x[0]).ganho || x[1] - y[1]);
-    return `<details class="card folder ${ganho ? 'win' : ''}" ${UI.opB && UI.opB[l.id] ? 'open' : ''} ontoggle="UI.opB=UI.opB||{};UI.opB[${l.id}]=this.open"><summary class="row sp"><span class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">${ganho ? '🏆' : '📁'}</span><span><b>${MOD(l.mod).nome} ${colocNome(l.mod, l.coloc)}</b> <span class="mu">· ${sv.length + rs.length} aposta(s) · ${brl((sv.length + rs.length) * l.valor)}</span><br><span class="mu">${quando}${l.serie ? ' · ' + serieNome(l.serie) : ''}${l.alvo ? ' · alvo ' + br(l.alvo) : ''}</span><br><span class="tags"><span>${l.modo === 'manual' ? '📥 manual' : l.modo === 'aleat' ? '🎲 aleatório' : '🎯 equilibrado'}</span><span>paga ${l.mult.toLocaleString('pt-BR')}x</span>${l.conhecido ? '<span>⚠️ resultado já conhecido ao gerar</span>' : ''}${l.resAuto ? '<span>conferido sozinho</span>' : ''}</span></span></span>${st}</summary>
-      <div style="margin-top:10px">${l.res ? `<h3 style="margin-top:0">Resultado</h3>${tabelaPremios(l.res.map(x => x ?? 0))}${l.res.some(x => x == null) ? '<p class="mu" style="font-size:12.5px">⚠️ Conferência parcial: nem todos os prêmios foram informados.</p>' : ''}` : ''}
+    const aberta = !!(UI.opB && UI.opB[l.id]);
+    let corpo = '';
+    if (aberta) {
+      const sv = l.apostas.map((a, i) => [a, i]).filter(([a]) => a.st === 'salvo'), rs = l.apostas.map((a, i) => [a, i]).filter(([a]) => a.st === 'rasc');
+      const ordena = arr => arr.map(([a, i]) => [a, i, ganhoAposta(l, a).ganho]).sort((x, y) => y[2] - x[2] || x[1] - y[1]); // premiadas na frente
+      corpo = `<div style="margin-top:10px">${l.res ? `<h3 style="margin-top:0">Resultado</h3>${tabelaPremios(l.res.map(x => x ?? 0))}${l.res.some(x => x == null) ? '<p class="mu" style="font-size:12.5px">⚠️ Conferência parcial: nem todos os prêmios foram informados.</p>' : ''}` : ''}
       ${contaLoteHTML(l, sv.concat(rs).map(([a]) => a.v))}
-      ${sv.length ? `<h3>Confirmadas (${sv.length} · ${brl(sv.length * l.valor)})${l.res ? ' · premiadas na frente' : ''}</h3>${ordena(sv).map(([a, i], n) => apostaRowHTML(l, a, n)).join('')}` : ''}
-      ${rs.length ? `<h3>Rascunhos (${rs.length})${l.res ? ' · premiadas na frente' : ''}</h3>${teria ? `<div class="note" style="margin:0 0 6px;color:var(--warn)">💡 Se tivesse confirmado estes rascunhos, teria ganho <b>${brl(teria)}</b>.</div>` : ''}${ordena(rs).map(([a, i], n) => apostaRowHTML(l, a, n, true)).join('')}` : ''}
+      ${sv.length ? `<h3>Confirmadas (${sv.length} · ${brl(sv.length * l.valor)})${l.res ? ' · premiadas na frente' : ''}</h3>${ordena(sv).map(([a], n) => apostaRowHTML(l, a, n)).join('')}` : ''}
+      ${rs.length ? `<h3>Rascunhos (${rs.length})${l.res ? ' · premiadas na frente' : ''}</h3>${teria ? `<div class="note" style="margin:0 0 6px;color:var(--warn)">💡 Se tivesse confirmado estes rascunhos, teria ganho <b>${brl(teria)}</b>.</div>` : ''}${ordena(rs).map(([a], n) => apostaRowHTML(l, a, n, true)).join('')}` : ''}
       <div class="grid2" style="margin-top:12px"><button class="btn sec sm" onclick="copiar(loteTxt(${l.id}))">Copiar texto</button><button class="btn sec sm" onclick="UI.confSel=[${l.id}];UI.jsub='conferir';render()">${l.res ? 'Reconferir' : 'Conferir manual'}</button></div>
-      <div style="margin-top:8px;text-align:center"><button class="lnk" onclick="apagarLoteB(${l.id})">Apagar pasta</button></div></div></details>`;
+      <div style="margin-top:8px;text-align:center"><button class="lnk" onclick="apagarLoteB(${l.id})">Apagar pasta</button></div></div>`;
+    }
+    return `<details class="card folder ${ganho ? 'win' : ''}" ${aberta ? 'open data-cheio="1"' : ''} ontoggle="UI.opB=UI.opB||{};UI.opB[${l.id}]=this.open;if(this.open&&!this.dataset.cheio)render()"><summary class="row sp"><span class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">${ganho ? '🏆' : '📁'}</span><span><b>${MOD(l.mod).nome} ${colocNome(l.mod, l.coloc)}</b> <span class="mu">· ${nSv + nRs} aposta(s) · ${brl((nSv + nRs) * l.valor)}</span><br><span class="mu">${quando}${l.serie ? ' · ' + serieNome(l.serie) : ''}${l.alvo ? ' · alvo ' + br(l.alvo) : ''}</span><br><span class="tags"><span>${l.modo === 'manual' ? '📥 manual' : l.modo === 'aleat' ? '🎲 aleatório' : '🎯 equilibrado'}</span><span>paga ${l.mult.toLocaleString('pt-BR')}x</span>${l.conhecido ? '<span>⚠️ resultado já conhecido ao gerar</span>' : ''}${l.resAuto ? '<span>conferido sozinho</span>' : ''}</span></span></span>${st}</summary>${corpo}</details>`;
   }).join('');
+  if (list.length > mostrar) h += `<button class="btn sec" style="width:100%;margin-top:4px" onclick="UI.pastaN=(UI.pastaN||30)+30;render()">Mostrar mais pastas (${list.length - mostrar} restantes)</button>`;
+  return h;
 }
 function loteTxt(lid) {
   const l = loteDe(lid), arr = l.apostas.filter(a => a.st === 'salvo');
@@ -1214,6 +1266,8 @@ function aplicarConf() {
 }
 function btModalidadeHTML() {
   const serie = serieAtual(), D = serie ? serieDraws(serie) : [];
+  const chaveB = [serie, _V, UI.btMod, UI.btColoc, UI.btNum, S.cfg.mult[UI.btMod], S.cfg.valor].join('|');
+  if (_c.btModChave === chaveB) return _c.btModHTML; // varrer a série toda a cada render, não
   let corpo = '';
   if (!D.length) corpo = `<p class="mu" style="margin:0">Sem extrações reais carregadas nesta série: nada para testar (o app não inventa resultado). Baixe a Federal ou importe uma banca em Ajustes.</p>`;
   else {
@@ -1229,12 +1283,13 @@ function btModalidadeHTML() {
       <span class="mu">Retorno no período: ${gasto ? f2(ganho / gasto) : '–'} por real. O retorno médio teórico é ${ev.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por real — períodos curtos balançam, o longo prazo cobra a vantagem da banca.</span></p>`;
     }
   }
-  return `<div class="card"><h2>⏪ E se tivesse apostado sempre…?</h2>
+  const htmlB = `<div class="card"><h2>⏪ E se tivesse apostado sempre…?</h2>
     <p class="mu" style="margin-top:0">Teste com o passado usando só as extrações reais já carregadas (backtest da modalidade).</p>
     <div class="modgrid">${MODS.map(m => `<button class="${UI.btMod === m.id ? 'on' : ''}" onclick="UI.btMod='${m.id}';render()">${m.nome}<small>${S.cfg.mult[m.id].toLocaleString('pt-BR')}x</small></button>`).join('')}</div>
     ${simples(UI.btMod) ? `<div class="seg"><button class="${UI.btColoc !== 'cerc' ? 'on' : ''}" onclick="UI.btColoc='cab';render()">👑 Cabeça</button><button class="${UI.btColoc === 'cerc' ? 'on' : ''}" onclick="UI.btColoc='cerc';render()">Cercado 1º ao 5º</button></div>` : ''}
     <label class="f">Aposta fixa</label><input value="${esc(UI.btNum)}" inputmode="numeric" onchange="UI.btNum=this.value;render()">
     <div style="margin-top:12px">${corpo}</div></div>`;
+  _c.btModChave = chaveB; _c.btModHTML = htmlB; return htmlB;
 }
 function vConferirB() {
   const eleg = S.lotes.filter(l => l.apostas.some(a => a.st !== 'novo')).slice().sort((a, b) => b.ts - a.ts);
@@ -1411,7 +1466,8 @@ render();
 sincronizar(false);
 sincronizarRepo(false);
 setTimeout(calibrar, 800);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sincronizar(false); sincronizarRepo(false); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sincronizar(false); sincronizarRepo(false); } else saveAgora(); });
+addEventListener('pagehide', saveAgora);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
