@@ -336,7 +336,7 @@ const serieNome = s => { if (s === FED) return 'Loteria Federal (Caixa)'; const 
 
 /* ================= estado ================= */
 const KEY = 'bichostats-v1';
-const VERSAO = 4; // acompanha o cache do sw.js (bichostats-v4)
+const VERSAO = 5; // acompanha o cache do sw.js (bichostats-v5)
 const IDS = ['aleat', 'quentes', 'recentes', 'atrasados', 'previsao'], VOTANTES = ['quentes', 'recentes', 'atrasados'];
 const DEF = () => ({ draws: [], st: Object.create(null), lotes: [], cfg: { janela: 20, prevFix: 3, jogos: 2, valor: 1, qtd: 10, limite: 0, mult: Object.fromEntries(MODS.map(m => [m.id, m.mult])) }, serie: '', padB: '' });
 const emptySt = () => ({ score: {}, bt: null, prevs: [], calib: null, pend: null, rounds: [], hora: null });
@@ -1015,7 +1015,7 @@ function orcAtualiza(el) {
   const sl = $('#qtdSliderB'), inp = $('#qtdInputB'), box = $('#orcBoxB'), btn = $('#gbtnB');
   if (sl) sl.value = S.cfg.qtd; if (inp) inp.value = S.cfg.qtd;
   if (box) box.innerHTML = orcamentoHTML();
-  if (btn) btn.textContent = `Gerar ${S.cfg.qtd} aposta(s) · ${brl(S.cfg.qtd * S.cfg.valor)}`;
+  if (btn) btn.textContent = `🎲 Gerar ${S.cfg.qtd} aposta(s) · ${brl(S.cfg.qtd * S.cfg.valor)}`;
   save();
 }
 function contaLoteHTML(l, vs) {
@@ -1033,8 +1033,15 @@ function checaLimiteSim(custo, chave) {
   if (lim && gastoMesSim() + custo > lim && UI.limConf !== chave) { UI.limConf = chave; toast(`⚠️ Isso passa do limite do mês (${brl(gastoMesSim())} de ${brl(lim)}). Toque de novo para confirmar mesmo assim.`, 4500); return false; }
   UI.limConf = null; return true;
 }
+function somaDias(iso, n) { const [y, m, d] = iso.split('-').map(Number); return isoLocal(new Date(y, m - 1, d + n).getTime()); }
+function alvoAutomatico() {
+  const serie = serieAtual(), hoje = isoLocal(Date.now());
+  if (serie === FED && S.prox && okISO(S.prox.d) && S.prox.d >= hoje) return S.prox.d;
+  if (serie && serieDraws(serie).some(d => d.d >= hoje)) return somaDias(serieDraws(serie).at(-1).d, 1);
+  return hoje;
+}
 function novoLote(apostas, st) {
-  const serie = serieAtual(), alvo = okISO(UI.alvo) || isoLocal(Date.now());
+  const serie = serieAtual(), alvo = okISO(UI.alvo) || alvoAutomatico();
   const conhecido = !!(serie && serieDraws(serie).some(d => d.d === alvo));
   const l = { id: uidB(), ts: Date.now(), serie, alvo, mod: UI.mod, coloc: simples(UI.mod) ? UI.coloc : 'cab', modo: UI.modo, valor: S.cfg.valor, mult: S.cfg.mult[UI.mod], apostas: apostas.map(v => ({ v, st, sel: true })), res: null, resAuto: false, conhecido };
   S.lotes.push(l); return l;
@@ -1111,22 +1118,28 @@ function vGerarB() {
   const mes = new Date().toLocaleDateString('pt-BR', { month: 'long' });
   let h = '';
   if (lim) h += `<div class="card" style="padding:12px 16px"><div class="row sp"><span class="mu">Simulado em ${mes}</span><b class="${gm > lim ? 'neg' : ''}">${brl(gm)} <span class="mu">de ${brl(lim)}</span></b></div><div class="bar" style="margin-top:8px"><i class="${gm > lim ? 'over' : gm > lim * .8 ? 'quase' : ''}" style="width:${Math.min(100, gm / lim * 100)}%"></i></div></div>`;
+  const alvoAuto = alvoAutomatico();
   h += `<div class="card"><h2>🎲 Gerar apostas (simulação)</h2>
-    <p class="mu" style="margin-top:0">O app não aposta de verdade: gera, organiza em pasta fechada e confere, mostrando a conta honesta de cada modalidade.${serie ? ` Série atual: <b>${serieNome(serie)}</b> — o lote confirmado confere sozinho quando a extração da data alvo entrar.` : ' Sem série carregada, a conferência é manual (aba Conferir).'}</p>
+    <p class="mu" style="margin-top:0">👆 <b>Um toque e pronto:</b> o app já escolheu tudo sozinho — <b>${MOD(UI.mod).nome}</b> ${colocNome(UI.mod, UI.coloc)}, modo <b>${UI.modo === 'aleat' ? 'aleatório puro' : 'equilibrado (cobertura)'}</b>, <b>${S.cfg.qtd} aposta(s) de ${brl(S.cfg.valor)}</b>${serie ? `, série <b>${serieNome(serie)}</b>` : ''}, alvo <b>${br(okISO(UI.alvo) || alvoAuto)}</b>${okISO(UI.alvo) ? '' : ' (automático)'}. É só gerar e depois confirmar o lote ou guardar como rascunho, sem abrir a pasta.</p>
+    <p class="mu" style="margin-top:0">${serie ? '✅ <b>Conferência automática:</b> quando a extração da data alvo entrar no app, a pasta confirmada confere sozinha — tu não precisa fazer nada. A conferência manual continua disponível na aba Conferir.' : 'Sem série carregada, a conferência é manual (aba Conferir); com uma série, ela é automática quando o resultado entra.'} O app não aposta de verdade: gera, organiza em pasta fechada e mostra a conta honesta.</p>
+    <button class="btn" id="gbtnB" onclick="gerarLoteUI()">🎲 Gerar ${S.cfg.qtd} aposta(s) · ${brl(S.cfg.qtd * S.cfg.valor)}</button>
+    <div class="conta" id="orcBoxB">${orcamentoHTML()}</div>
+    ${coberturaExplicacaoHTML()}
+    <details style="margin-top:14px" ${UI.ajustesOpen ? 'open' : ''} ontoggle="UI.ajustesOpen=this.open"><summary class="mu">▸ ⚙️ Ajustar (opcional) — modalidade, quantidade, valor e data alvo</summary>
     <label class="f">Modalidade</label>
     <div class="modgrid">${MODS.map(m => `<button class="${UI.mod === m.id ? 'on' : ''}" onclick="UI.mod='${m.id}';render()">${m.nome}<small>${m.desc} · ${S.cfg.mult[m.id].toLocaleString('pt-BR')}x</small></button>`).join('')}</div>
     ${simples(UI.mod) ? `<div class="seg"><button class="${UI.coloc !== 'cerc' ? 'on' : ''}" onclick="UI.coloc='cab';render()">👑 Cabeça (1º prêmio)</button><button class="${UI.coloc === 'cerc' ? 'on' : ''}" onclick="UI.coloc='cerc';render()">Cercado 1º ao 5º</button></div>`
       : `<p class="mu" style="margin:0 0 10px">${MOD(UI.mod).nome}: os ${UI.mod === 'duque' ? '2' : '3'} bichos precisam aparecer entre os 5 prêmios, em qualquer posição.</p>`}
     <div class="seg"><button class="${UI.modo !== 'aleat' ? 'on' : ''}" onclick="UI.modo='equil';render()">🎯 Equilibrado (cobertura)</button><button class="${UI.modo === 'aleat' ? 'on' : ''}" onclick="UI.modo='aleat';render()">🎲 Aleatório puro</button></div>
     <p class="mu" style="margin:0 0 4px;font-size:12.5px">${UI.modo === 'aleat' ? 'Controle: sorteia sem critério, repetindo grupos/dezenas à vontade.' : 'Busca gulosa minimizando a repetição de grupos e dezenas entre as apostas do lote, para cobrir o máximo de casos distintos. Não prevê o sorteio.'}</p>
-    ${coberturaExplicacaoHTML()}
     <label class="f">Quantas apostas gerar</label>
     <input type="range" id="qtdSliderB" min="1" max="100" value="${S.cfg.qtd}" oninput="orcAtualiza(this)">
     <div class="row" style="flex-wrap:nowrap"><input type="number" id="qtdInputB" inputmode="numeric" min="1" max="100" value="${S.cfg.qtd}" style="width:80px" oninput="orcAtualiza(this)">
-    <button class="btn" id="gbtnB" onclick="gerarLoteUI()">Gerar ${S.cfg.qtd} aposta(s) · ${brl(S.cfg.qtd * S.cfg.valor)}</button></div>
+    <span class="mu">aposta(s) — o botão de gerar fica no topo</span></div>
     <div class="grid2"><div><label class="f">Valor por aposta (R$)</label><input type="number" min="0" step="0.5" inputmode="decimal" value="${S.cfg.valor}" onchange="S.cfg.valor=clamp(+this.value||0,0,100000);save();render()"></div>
-    <div><label class="f">Data da extração alvo</label><input type="date" value="${okISO(UI.alvo) || isoLocal(Date.now())}" onchange="UI.alvo=this.value"></div></div>
-    <div class="conta" id="orcBoxB">${orcamentoHTML()}</div>`;
+    <div><label class="f">Data da extração alvo (automática: ${br(alvoAuto)})</label><input type="date" value="${okISO(UI.alvo) || alvoAuto}" onchange="UI.alvo=this.value;render()"></div></div>
+    ${okISO(UI.alvo) ? `<div style="margin-top:8px;text-align:center"><button class="lnk" onclick="UI.alvo=null;render()">voltar ao alvo automático (${br(alvoAuto)})</button></div>` : ''}
+    </details>`;
   const novos = S.lotes.filter(l => l.apostas.some(a => a.st === 'novo'));
   for (const l of novos) h += loteNovoHTML(l);
   const np = S.lotes.filter(l => l.apostas.some(a => a.st !== 'novo')).length;
@@ -1376,7 +1389,7 @@ function vAjuda() {
     ${ex('grupo na cabeça paga 18x com chance de 1 em 25: retorno esperado = 18 ÷ 25 = <b>0,72 por real</b>. Ou seja, no longo prazo a banca fica com ≈ 28% do que entra nessa modalidade. No duque e no terno a fatia da banca é ainda maior, como mostra a tabela.')}
     <p><b>Cabeça × cercado:</b> na cabeça só vale o 1º prêmio e paga o multiplicador cheio. No cercado 1º ao 5º, cada prêmio acertado paga multiplicador ÷ 5 (grupo: 3,6x por prêmio) — é como dividir a aposta em 5. A chance de acertar pelo menos um sobe (grupo: 1 − (24/25)<sup>5</sup> ≈ ${pct(probAcerto('grupo', 'cerc'))}), mas o retorno médio por real é o mesmo. Confira a regra da sua banca: algumas pagam o cercado de outro jeito.</p>
     <p><b>Duque e terno:</b> a chance é calculada por inclusão-exclusão sobre os 5 prêmios (duque ≈ ${fmtChance(probAcerto('duque', 'cab'))}; terno ≈ ${fmtChance(probAcerto('terno', 'cab'))}).</p>`) +
-  sec('📁 Pasta fechada, salvos e conferência', `<ol class="steps"><li>Na aba <b>Jogar → Gerar</b>, escolha modalidade, colocação, quantidade (slider) e valor. O painel mostra custo, chance do lote e perda média antes de gerar.</li><li>Ao gerar, as apostas nascem numa <b>pasta fechada</b>: toque em <b>Confirmar lote</b> para salvar todas sem abrir, em <b>Guardar lote como rascunho</b> para guardar todas como rascunho também sem abrir, ou em <b>Abrir e ver</b> para escolher aposta por aposta (confirmadas ou rascunho).</li><li>Em <b>Salvos</b> ficam as pastas, com placar da simulação. Em <b>Conferir</b>, informe as milhares dos 5 prêmios (pelo menos o 1º) e marque as pastas: as <b>premiadas vêm na frente</b>, com destaque.</li></ol>
+  sec('📁 Pasta fechada, salvos e conferência', `<ol class="steps"><li>Na aba <b>Jogar → Gerar</b>, é um toque: modalidade, colocação, quantidade, valor, série e data alvo já vêm preenchidos pelo app (ajustes ficam em “⚙️ Ajustar (opcional)”). O painel mostra custo, chance do lote e perda média antes de gerar.</li><li>Ao gerar, as apostas nascem numa <b>pasta fechada</b>: toque em <b>Confirmar lote</b> para salvar todas sem abrir, em <b>Guardar lote como rascunho</b> para guardar todas como rascunho também sem abrir, ou em <b>Abrir e ver</b> para escolher aposta por aposta (confirmadas ou rascunho).</li><li>Em <b>Salvos</b> ficam as pastas, com placar da simulação. Em <b>Conferir</b>, informe as milhares dos 5 prêmios (pelo menos o 1º) e marque as pastas: as <b>premiadas vêm na frente</b>, com destaque.</li></ol>
     <p><b>Conferência sozinha:</b> se o lote foi gerado com uma série e data alvo, quando essa extração entrar no app (coleta, Federal ou importação) a pasta confere sozinha. Lote gerado com o resultado já conhecido fica fora do placar.</p>
     <p><b>Equilibrado × aleatório:</b> no equilibrado, uma busca gulosa evita repetir grupos e dezenas entre as apostas do lote, cobrindo o máximo de casos distintos (a chance do lote nas modalidades simples é exata pelas apostas distintas). Isso espalha o risco, mas <b>não muda o retorno médio</b> nem garante prêmio — não é “fechamento” com garantia: 25 apostas de grupo de R$ 1, uma em cada bicho, custam R$ 25 e pagam R$ 18 com certeza (18x uma aposta), perda garantida de R$ 7, a banca ficando com ≈ 28%. O aleatório puro é o controle para comparar.</p>
     <p><b>Teste no passado:</b> em Conferir, "E se tivesse apostado sempre…?" roda uma aposta fixa em todas as extrações reais da série. Sem dados carregados, ele não inventa nada.</p>`) +
