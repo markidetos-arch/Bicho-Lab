@@ -115,7 +115,9 @@ a{color:#7fd8e6}
 .modgrid button small{display:block;font:600 11px system-ui;color:var(--mu);margin-top:2px}
 .modgrid button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac)}
 .modgrid button.on small{color:rgba(3,32,31,.75)}
-input[type=range]{padding:0}
+.qtdgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 0 8px}
+.qtdgrid button{border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:700 13.5px system-ui;padding:10px 2px;cursor:pointer}
+.qtdgrid button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac)}
 .lote{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .fic{font-size:26px}
 .game{padding:10px 0;border-top:1px dashed var(--line)}
@@ -336,7 +338,7 @@ const serieNome = s => { if (s === FED) return 'Loteria Federal (Caixa)'; const 
 
 /* ================= estado ================= */
 const KEY = 'bichostats-v1';
-const VERSAO = 6; // acompanha o cache do sw.js (bichostats-v6)
+const VERSAO = 7; // acompanha o cache do sw.js (bichostats-v7)
 const IDS = ['aleat', 'quentes', 'recentes', 'atrasados', 'previsao'], VOTANTES = ['quentes', 'recentes', 'atrasados'];
 const DEF = () => ({ draws: [], st: Object.create(null), lotes: [], cfg: { janela: 20, prevFix: 3, jogos: 2, valor: 1, qtd: 10, limite: 0, mult: Object.fromEntries(MODS.map(m => [m.id, m.mult])) }, serie: '', padB: '' });
 const emptySt = () => ({ score: {}, bt: null, prevs: [], calib: null, pend: null, rounds: [], hora: null });
@@ -1007,13 +1009,14 @@ function orcamentoHTML() {
 }
 function coberturaExplicacaoHTML() {
   return `<div class="note" style="margin-top:10px">🧭 <b>O que é a “cobertura” do modo equilibrado?</b> É só <b>espalhar</b> as apostas do lote para não repetir o mesmo grupo/dezena: cada aposta cobre um caso diferente, então a chance de <i>pelo menos uma</i> acertar sobe. Exemplo: 10 apostas de grupo em 10 bichos diferentes têm <b>40%</b> de chance de um deles sair no 1º prêmio (10 de 25); repetir o mesmo bicho 10 vezes continua com <b>4%</b> (1 de 25) — só pagaria mais se aquele bicho saísse.<br>
-  ⚠️ <b>Não é “fechamento” com garantia de lucro</b> (no bicho isso não existe): cobrir tudo não vira ganho. Exemplo com o pagamento usual de 18x: 25 apostas de grupo de R$ 1, uma em cada bicho, custam <b>R$ 25</b> e um deles sai no 1º prêmio com certeza — mas paga 18x o valor de <b>uma</b> aposta, ou seja, tu recebe <b>R$ 18</b>, gastou R$ 25 e <b>perde R$ 7 garantidos</b>. É a banca ficando com ≈ <b>28%</b> (7 de 25).<br>
+  ⚠️ <b>Cobrir tudo não vira ganho garantido</b> (no bicho isso não existe). Exemplo com o pagamento usual de 18x: 25 apostas de grupo de R$ 1, uma em cada bicho, custam <b>R$ 25</b> e um deles sai no 1º prêmio com certeza — mas paga 18x o valor de <b>uma</b> aposta, ou seja, tu recebe <b>R$ 18</b>, gastou R$ 25 e <b>perde R$ 7 garantidos</b>. É a banca ficando com ≈ <b>28%</b> (7 de 25).<br>
   Resumindo: equilibrar troca prêmio grande e raro por acerto mais frequente e menor; <b>não prevê o sorteio, não muda a perda média</b> e não promete prêmio. É simulação e probabilidade, só isso.</div>`;
 }
 function orcAtualiza(el) {
-  S.cfg.qtd = clamp(Math.trunc(+el.value) || 1, 1, 100);
-  const sl = $('#qtdSliderB'), inp = $('#qtdInputB'), box = $('#orcBoxB'), btn = $('#gbtnB');
-  if (sl) sl.value = S.cfg.qtd; if (inp) inp.value = S.cfg.qtd;
+  S.cfg.qtd = clamp(Math.trunc(+(el && typeof el === 'object' ? el.value : el)) || 1, 1, 100);
+  const inp = $('#qtdInputB'), box = $('#orcBoxB'), btn = $('#gbtnB');
+  if (inp) inp.value = S.cfg.qtd;
+  document.querySelectorAll('#qtdRapidaB button').forEach(b => b.classList.toggle('on', +b.dataset.q === S.cfg.qtd));
   if (box) box.innerHTML = orcamentoHTML();
   if (btn) btn.textContent = `🎲 Gerar ${S.cfg.qtd} aposta(s) · ${brl(S.cfg.qtd * S.cfg.valor)}`;
   save();
@@ -1134,9 +1137,9 @@ function vGerarB() {
     <div class="seg"><button class="${UI.modo !== 'aleat' ? 'on' : ''}" onclick="UI.modo='equil';render()">🎯 Equilibrado (cobertura)</button><button class="${UI.modo === 'aleat' ? 'on' : ''}" onclick="UI.modo='aleat';render()">🎲 Aleatório puro</button></div>
     <p class="mu" style="margin:0 0 4px;font-size:12.5px">${UI.modo === 'aleat' ? 'Controle: sorteia sem critério, repetindo grupos/dezenas à vontade.' : 'Busca gulosa minimizando a repetição de grupos e dezenas entre as apostas do lote, para cobrir o máximo de casos distintos. Não prevê o sorteio.'}</p>
     <label class="f">Quantas apostas gerar</label>
-    <input type="range" id="qtdSliderB" min="1" max="100" value="${S.cfg.qtd}" oninput="orcAtualiza(this)">
+    <div class="qtdgrid" id="qtdRapidaB">${[1, 5, 10, 25, 50, 100].map(n => `<button class="${S.cfg.qtd === n ? 'on' : ''}" data-q="${n}" onclick="orcAtualiza(${n})">${n}</button>`).join('')}</div>
     <div class="row" style="flex-wrap:nowrap"><input type="number" id="qtdInputB" inputmode="numeric" min="1" max="100" value="${S.cfg.qtd}" style="width:80px" oninput="orcAtualiza(this)">
-    <span class="mu">aposta(s) — o botão de gerar fica no topo</span></div>
+    <span class="mu">aposta(s) — ou toque num número acima; o botão de gerar fica no topo</span></div>
     <div class="grid2"><div><label class="f">Valor por aposta (R$)</label><input type="number" min="0" step="0.5" inputmode="decimal" value="${S.cfg.valor}" onchange="S.cfg.valor=clamp(+this.value||0,0,100000);save();render()"></div>
     <div><label class="f">Data da extração alvo (automática: ${br(alvoAuto)})</label><input type="date" value="${okISO(UI.alvo) || alvoAuto}" onchange="UI.alvo=this.value;render()"></div></div>
     ${okISO(UI.alvo) ? `<div style="margin-top:8px;text-align:center"><button class="lnk" onclick="UI.alvo=null;render()">voltar ao alvo automático (${br(alvoAuto)})</button></div>` : ''}
@@ -1392,7 +1395,7 @@ function vAjuda() {
     <p><b>Duque e terno:</b> a chance é calculada por inclusão-exclusão sobre os 5 prêmios (duque ≈ ${fmtChance(probAcerto('duque', 'cab'))}; terno ≈ ${fmtChance(probAcerto('terno', 'cab'))}).</p>`) +
   sec('📁 Pasta fechada, salvos e conferência', `<ol class="steps"><li>Na aba <b>Jogar → Gerar</b>, é um toque: modalidade, colocação, quantidade, valor, série e data alvo já vêm preenchidos pelo app (ajustes ficam em “⚙️ Ajustar (opcional)”). O painel mostra custo, chance do lote e perda média antes de gerar.</li><li>Ao gerar, as apostas nascem numa <b>pasta fechada</b>: toque em <b>Confirmar lote</b> para salvar todas sem abrir, em <b>Guardar lote como rascunho</b> para guardar todas como rascunho também sem abrir, ou em <b>Abrir e ver</b> para escolher aposta por aposta (confirmadas ou rascunho).</li><li>Em <b>Salvos</b> ficam as pastas, com placar da simulação. Em <b>Conferir</b>, informe as milhares dos 5 prêmios (pelo menos o 1º) e marque as pastas: as <b>premiadas vêm na frente</b>, com destaque.</li></ol>
     <p><b>Conferência sozinha:</b> se o lote foi gerado com uma série e data alvo, quando essa extração entrar no app (coleta, Federal ou importação) a pasta confere sozinha. Lote gerado com o resultado já conhecido fica fora do placar.</p>
-    <p><b>Equilibrado × aleatório:</b> no equilibrado, uma busca gulosa evita repetir grupos e dezenas entre as apostas do lote, cobrindo o máximo de casos distintos (a chance do lote nas modalidades simples é exata pelas apostas distintas). Isso espalha o risco, mas <b>não muda o retorno médio</b> nem garante prêmio — não é “fechamento” com garantia: 25 apostas de grupo de R$ 1, uma em cada bicho, custam R$ 25 e pagam R$ 18 com certeza (18x uma aposta), perda garantida de R$ 7, a banca ficando com ≈ 28%. O aleatório puro é o controle para comparar.</p>
+    <p><b>Equilibrado × aleatório:</b> no equilibrado, uma busca gulosa evita repetir grupos e dezenas entre as apostas do lote, cobrindo o máximo de casos distintos (a chance do lote nas modalidades simples é exata pelas apostas distintas). Isso espalha o risco, mas <b>não muda o retorno médio</b> nem garante prêmio: 25 apostas de grupo de R$ 1, uma em cada bicho, custam R$ 25 e pagam R$ 18 com certeza (18x uma aposta), perda garantida de R$ 7, a banca ficando com ≈ 28%. O aleatório puro é o controle para comparar.</p>
     <p><b>Teste no passado:</b> em Conferir, "E se tivesse apostado sempre…?" roda uma aposta fixa em todas as extrações reais da série. Sem dados carregados, ele não inventa nada.</p>`) +
   sec('⚠️ O aviso honesto', `<p>Nenhuma estratégia, ranking ou previsão muda a chance de um sorteio: cada bicho tem 4% por prêmio, sempre. E toda modalidade paga menos que o justo: o retorno esperado por real fica abaixo de 1,00, então apostar de verdade perde dinheiro no longo prazo. O app existe para mostrar isso com números de verdade, em estudo e simulação.</p>`);
 }
