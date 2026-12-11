@@ -355,7 +355,7 @@ const serieNome = s => { if (s === FED) return 'Loteria Federal (Caixa)'; const 
 
 /* ================= estado ================= */
 const KEY = 'bichostats-v1';
-const VERSAO = 10; // acompanha o cache do sw.js (bichostats-v10)
+const VERSAO = 11; // acompanha o cache do sw.js (bichostats-v11)
 const IDS = ['aleat', 'quentes', 'recentes', 'atrasados', 'previsao'], VOTANTES = ['quentes', 'recentes', 'atrasados'];
 const DEF = () => ({ draws: [], st: Object.create(null), lotes: [], cfg: { janela: 20, prevFix: 3, jogos: 2, valor: 1, qtd: 10, limite: 0, mult: Object.fromEntries(MODS.map(m => [m.id, m.mult])) }, serie: '', padB: '' });
 const emptySt = () => ({ score: {}, bt: null, prevs: [], calib: null, pend: null, rounds: [], hora: null });
@@ -1189,20 +1189,20 @@ function vGerarB() {
   h += `<div class="card"><h2>🎲 Gerar apostas (simulação)</h2>
     <p class="mu" style="margin-top:0">👆 <b>Um toque e pronto:</b> o app já escolheu tudo sozinho — <b>${MOD(UI.mod).nome}</b> ${colocNome(UI.mod, UI.coloc)}, modo <b>${UI.modo === 'aleat' ? 'aleatório puro' : 'equilibrado (cobertura)'}</b>, <b>${S.cfg.qtd} aposta(s) de ${brl(S.cfg.valor)}</b>${serie ? `, série <b>${serieNome(serie)}</b>` : ''}, alvo <b>${br(okISO(UI.alvo) || alvoAuto)}</b>${okISO(UI.alvo) ? '' : ' (automático)'}. É só gerar e depois confirmar o lote ou guardar como rascunho, sem abrir a pasta.</p>
     <p class="mu" style="margin-top:0">${serie ? '✅ <b>Conferência automática:</b> quando a extração da data alvo entrar no app, a pasta confirmada confere sozinha — tu não precisa fazer nada. A conferência manual continua disponível na aba Conferir.' : 'Sem série carregada, a conferência é manual (aba Conferir); com uma série, ela é automática quando o resultado entra.'} O app não aposta de verdade: gera, organiza em pasta fechada e mostra a conta honesta.</p>
-    <button class="btn" id="gbtnB" onclick="gerarLoteUI()">🎲 Gerar ${S.cfg.qtd} aposta(s) · ${brl(S.cfg.qtd * S.cfg.valor)}</button>
-    <div class="conta" id="orcBoxB">${orcamentoHTML()}</div>
-    ${coberturaExplicacaoHTML()}
-    <details style="margin-top:14px" ${UI.ajustesOpen ? 'open' : ''} ontoggle="UI.ajustesOpen=this.open"><summary class="mu">▸ ⚙️ Ajustar (opcional) — modalidade, quantidade, valor e data alvo</summary>
     <label class="f">Modalidade</label>
     <div class="modgrid">${MODS.map(m => `<button class="${UI.mod === m.id ? 'on' : ''}" onclick="UI.mod='${m.id}';render()">${m.nome}<small>${m.desc} · ${S.cfg.mult[m.id].toLocaleString('pt-BR')}x</small></button>`).join('')}</div>
     ${simples(UI.mod) ? `<div class="seg"><button class="${UI.coloc !== 'cerc' ? 'on' : ''}" onclick="UI.coloc='cab';render()">👑 Cabeça (1º prêmio)</button><button class="${UI.coloc === 'cerc' ? 'on' : ''}" onclick="UI.coloc='cerc';render()">Cercado 1º ao 5º</button></div>`
       : `<p class="mu" style="margin:0 0 10px">${MOD(UI.mod).nome}: os ${UI.mod === 'duque' ? '2' : '3'} bichos precisam aparecer entre os 5 prêmios, em qualquer posição.</p>`}
-    <div class="seg"><button class="${UI.modo !== 'aleat' ? 'on' : ''}" onclick="UI.modo='equil';render()">🎯 Equilibrado (cobertura)</button><button class="${UI.modo === 'aleat' ? 'on' : ''}" onclick="UI.modo='aleat';render()">🎲 Aleatório puro</button></div>
-    <p class="mu" style="margin:0 0 4px;font-size:12.5px">${UI.modo === 'aleat' ? 'Controle: sorteia sem critério, repetindo grupos/dezenas à vontade.' : 'Busca gulosa minimizando a repetição de grupos e dezenas entre as apostas do lote, para cobrir o máximo de casos distintos. Não prevê o sorteio.'}</p>
     <label class="f">Quantas apostas gerar</label>
     <div class="qtdgrid" id="qtdRapidaB">${[1, 5, 10, 25, 50, 100].map(n => `<button class="${S.cfg.qtd === n ? 'on' : ''}" data-q="${n}" onclick="orcAtualiza(${n})">${n}</button>`).join('')}</div>
     <div class="row" style="flex-wrap:nowrap"><input type="number" id="qtdInputB" inputmode="numeric" min="1" max="100" value="${S.cfg.qtd}" style="width:80px" oninput="orcAtualiza(this)">
-    <span class="mu">aposta(s) — ou toque num número acima; o botão de gerar fica no topo</span></div>
+    <span class="mu">aposta(s) — ou toque num número acima</span></div>
+    <button class="btn" id="gbtnB" onclick="gerarLoteUI()">🎲 Gerar ${S.cfg.qtd} aposta(s) · ${brl(S.cfg.qtd * S.cfg.valor)}</button>
+    <div class="conta" id="orcBoxB">${orcamentoHTML()}</div>
+    ${coberturaExplicacaoHTML()}
+    <details style="margin-top:14px" ${UI.ajustesOpen ? 'open' : ''} ontoggle="UI.ajustesOpen=this.open"><summary class="mu">▸ ⚙️ Ajustar (opcional) — modo, valor e data alvo</summary>
+    <div class="seg"><button class="${UI.modo !== 'aleat' ? 'on' : ''}" onclick="UI.modo='equil';render()">🎯 Equilibrado (cobertura)</button><button class="${UI.modo === 'aleat' ? 'on' : ''}" onclick="UI.modo='aleat';render()">🎲 Aleatório puro</button></div>
+    <p class="mu" style="margin:0 0 4px;font-size:12.5px">${UI.modo === 'aleat' ? 'Controle: sorteia sem critério, repetindo grupos/dezenas à vontade.' : 'Busca gulosa minimizando a repetição de grupos e dezenas entre as apostas do lote, para cobrir o máximo de casos distintos. Não prevê o sorteio.'}</p>
     <div class="grid2"><div><label class="f">Valor por aposta (R$)</label><input type="number" min="0" step="0.5" inputmode="decimal" value="${S.cfg.valor}" onchange="S.cfg.valor=clamp(+this.value||0,0,100000);save();render()"></div>
     <div><label class="f">Data da extração alvo (automática: ${br(alvoAuto)})</label><input type="date" value="${okISO(UI.alvo) || alvoAuto}" onchange="UI.alvo=this.value;render()"></div></div>
     ${okISO(UI.alvo) ? `<div style="margin-top:8px;text-align:center"><button class="lnk" onclick="UI.alvo=null;render()">voltar ao alvo automático (${br(alvoAuto)})</button></div>` : ''}
