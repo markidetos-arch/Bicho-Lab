@@ -355,7 +355,7 @@ const serieNome = s => { if (s === FED) return 'Loteria Federal (Caixa)'; const 
 
 /* ================= estado ================= */
 const KEY = 'bichostats-v1';
-const VERSAO = 9; // acompanha o cache do sw.js (bichostats-v9)
+const VERSAO = 10; // acompanha o cache do sw.js (bichostats-v10)
 const IDS = ['aleat', 'quentes', 'recentes', 'atrasados', 'previsao'], VOTANTES = ['quentes', 'recentes', 'atrasados'];
 const DEF = () => ({ draws: [], st: Object.create(null), lotes: [], cfg: { janela: 20, prevFix: 3, jogos: 2, valor: 1, qtd: 10, limite: 0, mult: Object.fromEntries(MODS.map(m => [m.id, m.mult])) }, serie: '', padB: '' });
 const emptySt = () => ({ score: {}, bt: null, prevs: [], calib: null, pend: null, rounds: [], hora: null });
@@ -874,7 +874,7 @@ function repoCard() {
 }
 
 /* ================= interface ================= */
-const UI = { tab: 'inicio', numModo: 'b', numPos: -1, numJ: 'todos', testeJ: 'todas', bt: null, apagar: null, zConf: null, testando: false, stOpen: {}, jsub: 'gerar', mod: 'grupo', coloc: 'cab', modo: 'equil', aberto: {}, alvo: null, confSel: null, confRes: ['', '', '', '', ''], ultConf: null, limConf: null, pastaF: 'todas', btMod: 'grupo', btColoc: 'cab', btNum: '16' };
+const UI = { tab: 'inicio', numModo: 'b', numPos: -1, numJ: 'todos', testeJ: 'todas', bt: null, apagar: null, zConf: null, testando: false, stOpen: {}, jsub: 'gerar', mod: 'milhar', coloc: 'cab', modo: 'equil', aberto: {}, alvo: null, confSel: null, confRes: ['', '', '', '', ''], ultConf: null, limConf: null, pastaF: 'todas', btMod: 'milhar', btColoc: 'cab', btNum: '16' };
 const ICONS = {
   inicio: '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6L3.3 9.2l6.1-.6z"/>',
   jogar: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/>',
