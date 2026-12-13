@@ -355,7 +355,7 @@ const serieNome = s => { if (s === FED) return 'Loteria Federal (Caixa)'; const 
 
 /* ================= estado ================= */
 const KEY = 'bichostats-v1';
-const VERSAO = 11; // acompanha o cache do sw.js (bichostats-v11)
+const VERSAO = 12; // acompanha o cache do sw.js (bichostats-v12)
 const IDS = ['aleat', 'quentes', 'recentes', 'atrasados', 'previsao'], VOTANTES = ['quentes', 'recentes', 'atrasados'];
 const DEF = () => ({ draws: [], st: Object.create(null), lotes: [], cfg: { janela: 20, prevFix: 3, jogos: 2, valor: 1, qtd: 10, limite: 0, mult: Object.fromEntries(MODS.map(m => [m.id, m.mult])) }, serie: '', padB: '' });
 const emptySt = () => ({ score: {}, bt: null, prevs: [], calib: null, pend: null, rounds: [], hora: null });
@@ -874,26 +874,29 @@ function repoCard() {
 }
 
 /* ================= interface ================= */
-const UI = { tab: 'inicio', numModo: 'b', numPos: -1, numJ: 'todos', testeJ: 'todas', bt: null, apagar: null, zConf: null, testando: false, stOpen: {}, jsub: 'gerar', mod: 'milhar', coloc: 'cab', modo: 'equil', aberto: {}, alvo: null, confSel: null, confRes: ['', '', '', '', ''], ultConf: null, limConf: null, pastaF: 'todas', btMod: 'milhar', btColoc: 'cab', btNum: '16' };
+const UI = { tab: 'jogar', numModo: 'b', numPos: -1, numJ: 'todos', testeJ: 'todas', bt: null, apagar: null, zConf: null, testando: false, stOpen: {}, mod: 'milhar', coloc: 'cab', modo: 'equil', aberto: {}, alvo: null, confSel: null, confRes: ['', '', '', '', ''], ultConf: null, limConf: null, pastaF: 'todas', btMod: 'milhar', btColoc: 'cab', btNum: '16' };
 const ICONS = {
   inicio: '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6L3.3 9.2l6.1-.6z"/>',
   jogar: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/>',
+  salvos: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+  resultado: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
   numeros: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
   teste: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M7.5 15h9"/>',
   ranking: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
   ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
 };
-const TABS = [['inicio', 'Início'], ['jogar', 'Jogar'], ['numeros', 'Números'], ['teste', 'Teste'], ['ranking', 'Ranking'], ['ajustes', 'Ajustes']];
+// mesmo padrão de abas do Lotolab: Jogar, Salvos, Resultado, Ranking, Números, Ajustes
+const TABS = [['jogar', 'Jogar'], ['salvos', 'Salvos'], ['resultado', 'Resultado'], ['ranking', 'Ranking'], ['numeros', 'Números'], ['ajustes', 'Ajustes']];
 function nav() { $('#nav').innerHTML = TABS.map(([id, n]) => `<button class="${UI.tab === id ? 'on' : ''}" onclick="go('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>${n}</button>`).join(''); }
-// botão voltar do celular: cada aba entra no histórico; voltar leva à aba anterior e, no Início, fecha o app
-const ABAS = ['inicio', 'jogar', 'numeros', 'teste', 'ranking', 'ajustes', 'ajuda'];
+// botão voltar do celular: cada aba entra no histórico; voltar leva à aba anterior e, na aba Jogar, fecha o app
+const ABAS = ['jogar', 'salvos', 'resultado', 'ranking', 'numeros', 'ajustes', 'ajuda'];
 function go(t, doVoltar) {
   if (!doVoltar && t !== UI.tab) {
-    try { const n = history.state?.n || 0; if (t === 'inicio') { if (n) { history.go(-n); return; } } else history.pushState({ n: n + 1 }, '', '#' + t); } catch (e) { /* prévia/iframe sem histórico: só troca a aba */ }
+    try { const n = history.state?.n || 0; if (t === 'jogar') { if (n) { history.go(-n); return; } } else history.pushState({ n: n + 1 }, '', '#' + t); } catch (e) { /* prévia/iframe sem histórico: só troca a aba */ }
   }
   UI.tab = t; render(); scrollTo(0, 0);
 }
-addEventListener('popstate', () => { const t = location.hash.slice(1); go(ABAS.includes(t) ? t : 'inicio', true); });
+addEventListener('popstate', () => { const t = location.hash.slice(1); go(ABAS.includes(t) ? t : 'jogar', true); });
 async function copiar(t) { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch (e) { toast('Não deu para copiar'); } }
 const cor = t => `rgba(${Math.round(30 + 40 * t)},${Math.round(105 + 100 * t)},${Math.round(125 + 60 * t)},${.12 + .62 * t})`;
 const semDados = () => `<div class="card"><p class="mu" style="margin:0">Ainda sem extrações. Vá em <b>Ajustes</b> para baixar a Loteria Federal ou importar uma banca.</p></div>`;
@@ -904,7 +907,7 @@ function serieBar() {
 function setSerie(v) { if (listaSeries().some(([k]) => k === v)) { S.serie = v; save(); render(); setTimeout(() => calibrar(v), 300); } }
 function tabelaPremios(p, mask) { return p.map((m, i) => { const g = grupo(m), hit = mask && (mask & bit(g)); return `<div class="prz ${hit ? 'hit' : ''}"><b>${i + 1}º</b><span class="mil">${pad4(m)}</span><span>${EMO[g]} ${BICHOS[g]}</span><span class="mu">gr. ${pad2(g)} · dz. ${pad2(m % 100)}</span></div>`; }).join(''); }
 
-function vInicio() {
+function vJogar() {
   if (!S.draws.length) return `<div class="card"><h2>Bem-vindo 👋</h2>
     <p class="mu">O Bicho Stats Lab é <b>só de estudo estatístico</b>: frequência, atrasos, um teste para ver se os sorteios parecem honestos e uma corrida entre "estratégias" para mostrar, com números de verdade, que nenhuma ganha da sorte. A aba <b>Jogar</b> simula apostas (modalidades, pasta fechada e conferência) só para organizar e ver a conta honesta — sem apostar de verdade.</p>
     <ol class="steps"><li>Toque em <b>Baixar a Loteria Federal</b> (oficial, da Caixa, milhares de extrações).</li><li>Para outra banca, vá em <b>Ajustes</b> e importe um CSV ou cole o texto copiado de um site de resultados.</li></ol>
@@ -913,7 +916,8 @@ function vInicio() {
   const s = serieAtual();
   let h = serieBar();
   if (s === FED) h += `<div class="card" style="padding:12px 16px"><div class="row sp" style="flex-wrap:nowrap"><span class="mu">${syncTxt()}${S.prox && S.prox.d ? `<br>📅 Próxima extração: <b style="color:var(--tx)">${br(S.prox.d)}</b> (concurso ${S.prox.c})` : ''}</span><button class="btn sm" onclick="sincronizar(true)">Buscar</button></div></div>`;
-  return h + ultimoCard(s) + prevCard(s);
+  // padrão Lotolab: montar o jogo na cara; último resultado e previsão vêm embaixo
+  return h + vGerarB() + ultimoCard(s) + prevCard(s);
 }
 function ultimoCard(s) {
   const d = serieDraws(s).at(-1); if (!d) return '';
@@ -972,7 +976,7 @@ function vNumeros() {
   return html + `</div>`;
 }
 
-function vTeste() {
+function vTeste(semBar) {
   if (!S.draws.length) return semDados();
   const s = serieAtual(), D = serieDraws(s), J = UI.testeJ;
   // os 12 testes (qui-quadrado + poder) só mudam quando os dados/janela mudam: cacheados,
@@ -993,7 +997,7 @@ function vTeste() {
   const chaveH = chaveT + '|' + JSON.stringify(UI.stOpen);
   if (_c.testeHTML && _c.testeHTML.chave === chaveH) return _c.testeHTML.html;
   const cont = c => R.filter(r => r.v.cls === c).length;
-  let html = serieBar() + `<div class="card"><h2>🧪 Os sorteios parecem honestos?</h2>
+  let html = (semBar ? '' : serieBar()) + `<div class="card"><h2>🧪 Os sorteios parecem honestos?</h2>
     <div class="seg">${[['todas', `Todas (${D.length})`], [1000, 'Últimas 1.000'], [300, 'Últimas 300']].map(([v, t]) => `<button class="${String(UI.testeJ) === String(v) ? 'on' : ''}" onclick="UI.testeJ=${typeof v === 'number' ? v : "'todas'"};render()">${t}</button>`).join('')}</div>
     <p class="mu" style="margin-top:0">O teste do qui-quadrado compara quantas vezes cada bicho (ou dezena) saiu com o que um sorteio honesto daria. Com ${n} extrações. São ${M} testes; para não haver alarme falso, "tem desvio" só aparece com p &lt; ${fp(aB)} (0,05 ÷ ${M}).</p>
     <div class="stats"><div class="stat"><b class="pos">${cont('ok')}</b><span>sem sinal</span></div><div class="stat"><b style="color:var(--warn)">${cont('wn')}</b><span>desvio fraco</span></div><div class="stat"><b class="neg">${cont('bad')}</b><span>tem desvio</span></div></div>
@@ -1125,7 +1129,7 @@ function guardarLoteB(lid, st) {
   const l = loteDe(lid), marc = l.apostas.filter(a => a.st === 'novo' && a.sel);
   if (!marc.length) return toast('Marque alguma aposta');
   if (st === 'salvo' && !checaLimiteSim(marc.length * l.valor, 'lote' + lid + ':' + marc.length)) return;
-  marc.forEach(a => a.st = st); save(); UI.jsub = 'salvos'; render();
+  marc.forEach(a => a.st = st); save(); go('salvos');
   toast(st === 'salvo' ? `${marc.length} aposta(s) confirmada(s) na pasta` : `${marc.length} rascunho(s) guardado(s) na pasta`);
 }
 function descartarLoteB(lid) { const l = loteDe(lid); l.apostas = l.apostas.filter(a => a.st !== 'novo'); if (!l.apostas.length) S.lotes = S.lotes.filter(x => x !== l); save(); render(); }
@@ -1146,7 +1150,7 @@ function salvarManualB(st) {
   const { ok, bad } = parseManualApostas(UI.mod, $('#manualT') ? $('#manualT').value : '');
   if (!ok.length) return toast('Nenhuma aposta válida para ' + MOD(UI.mod).nome + ' (uma por linha)', 4000);
   if (st === 'salvo' && !checaLimiteSim(ok.length * S.cfg.valor, 'manual:' + ok.length + ':' + UI.mod)) return;
-  const l = novoLote(ok, st); l.modo = 'manual'; save(); UI.jsub = 'salvos'; render();
+  const l = novoLote(ok, st); l.modo = 'manual'; save(); go('salvos');
   toast(`${ok.length} aposta(s) salva(s)${bad.length ? ` · ⚠️ linha(s) ignorada(s): ${bad.slice(0, 5).join(', ')}` : ''}`, 4000);
 }
 // confere sozinho o lote confirmado cuja extração (série + data alvo) já entrou no app
@@ -1188,7 +1192,7 @@ function vGerarB() {
   const alvoAuto = alvoAutomatico();
   h += `<div class="card"><h2>🎲 Gerar apostas (simulação)</h2>
     <p class="mu" style="margin-top:0">👆 <b>Um toque e pronto:</b> o app já escolheu tudo sozinho — <b>${MOD(UI.mod).nome}</b> ${colocNome(UI.mod, UI.coloc)}, modo <b>${UI.modo === 'aleat' ? 'aleatório puro' : 'equilibrado (cobertura)'}</b>, <b>${S.cfg.qtd} aposta(s) de ${brl(S.cfg.valor)}</b>${serie ? `, série <b>${serieNome(serie)}</b>` : ''}, alvo <b>${br(okISO(UI.alvo) || alvoAuto)}</b>${okISO(UI.alvo) ? '' : ' (automático)'}. É só gerar e depois confirmar o lote ou guardar como rascunho, sem abrir a pasta.</p>
-    <p class="mu" style="margin-top:0">${serie ? '✅ <b>Conferência automática:</b> quando a extração da data alvo entrar no app, a pasta confirmada confere sozinha — tu não precisa fazer nada. A conferência manual continua disponível na aba Conferir.' : 'Sem série carregada, a conferência é manual (aba Conferir); com uma série, ela é automática quando o resultado entra.'} O app não aposta de verdade: gera, organiza em pasta fechada e mostra a conta honesta.</p>
+    <p class="mu" style="margin-top:0">${serie ? '✅ <b>Conferência automática:</b> quando a extração da data alvo entrar no app, a pasta confirmada confere sozinha — tu não precisa fazer nada. A conferência manual continua disponível na aba Resultado.' : 'Sem série carregada, a conferência é manual (aba Resultado); com uma série, ela é automática quando o resultado entra.'} O app não aposta de verdade: gera, organiza em pasta fechada e mostra a conta honesta.</p>
     <label class="f">Modalidade</label>
     <div class="modgrid">${MODS.map(m => `<button class="${UI.mod === m.id ? 'on' : ''}" onclick="UI.mod='${m.id}';render()">${m.nome}<small>${m.desc} · ${S.cfg.mult[m.id].toLocaleString('pt-BR')}x</small></button>`).join('')}</div>
     ${simples(UI.mod) ? `<div class="seg"><button class="${UI.coloc !== 'cerc' ? 'on' : ''}" onclick="UI.coloc='cab';render()">👑 Cabeça (1º prêmio)</button><button class="${UI.coloc === 'cerc' ? 'on' : ''}" onclick="UI.coloc='cerc';render()">Cercado 1º ao 5º</button></div>`
@@ -1210,7 +1214,7 @@ function vGerarB() {
   const novos = S.lotes.filter(l => l.apostas.some(a => a.st === 'novo')).slice().sort((a, b) => b.ts - a.ts || b.id - a.id);
   for (const l of novos) h += loteNovoHTML(l);
   const np = S.lotes.filter(l => l.apostas.some(a => a.st !== 'novo')).length;
-  if (np) h += `<div class="row sp" style="margin-top:14px"><span class="mu">${np} pasta(s) em Salvos</span><button class="btn sec sm" onclick="UI.jsub='salvos';render()">Ver pastas</button></div>`;
+  if (np) h += `<div class="row sp" style="margin-top:14px"><span class="mu">${np} pasta(s) em Salvos</span><button class="btn sec sm" onclick="go('salvos')">Ver pastas</button></div>`;
   h += `<details style="margin-top:14px"><summary class="mu">▸ 📥 Apostas manuais / de fora (${MOD(UI.mod).nome})</summary>
     <p class="mu">Uma aposta por linha. ${UI.mod === 'grupo' ? 'Só o número do grupo (1 a 25).' : UI.mod === 'dezena' ? 'A dezena (00 a 99).' : UI.mod === 'centena' ? 'A centena (000 a 999).' : UI.mod === 'milhar' ? 'A milhar (0000 a 9999).' : 'Os grupos separados por espaço (ex.: 06 16' + (UI.mod === 'terno' ? ' 25' : '') + ').'}</p>
     <textarea id="manualT" placeholder="${UI.mod === 'grupo' ? '16&#10;06' : UI.mod === 'dezena' ? '07&#10;42' : UI.mod === 'centena' ? '423&#10;007' : UI.mod === 'milhar' ? '0423&#10;7800' : '06 16' + (UI.mod === 'terno' ? ' 25' : '')}"></textarea>
@@ -1233,7 +1237,7 @@ function vSalvosB() {
     <div class="stat"><b>${brl(p.ganho)}</b><span>ganho conferido</span></div>
     <div class="stat"><b class="${p.saldo >= 0 ? 'pos' : 'neg'}">${brl(p.saldo)}</b><span>saldo conferido</span></div></div>
     <p class="mu" style="margin:10px 0 0">${p.n} aposta(s) confirmada(s) · ${p.prem} premiada(s). Lotes gerados com o resultado já conhecido ficam fora do placar.</p></div>`;
-  if (!pastas.length) return h + `<div class="card"><h2>Pastas</h2><p class="mu" style="margin:0">Ainda não tem nada aqui. Gere um lote na aba Gerar e confirme (sem abrir, se quiser): ele vira uma pasta aqui, com data, modalidade e conferência.</p></div>`;
+  if (!pastas.length) return h + `<div class="card"><h2>Pastas</h2><p class="mu" style="margin:0">Ainda não tem nada aqui. Gere um lote na aba Jogar e confirme (sem abrir, se quiser): ele vira uma pasta aqui, com data, modalidade e conferência.</p></div>`;
   const f = UI.pastaF || 'todas';
   // contas da capa em uma passada por pasta (ganho memoizado); o conteúdo (todas as
   // apostas) só entra no HTML da pasta aberta — fechada, só a capa, senão o celular
@@ -1257,7 +1261,7 @@ function vSalvosB() {
       ${contaLoteHTML(l, sv.concat(rs).map(([a]) => a.v))}
       ${sv.length ? `<h3>Confirmadas (${sv.length} · ${brl(sv.length * l.valor)})${l.res ? ' · premiadas na frente' : ''}</h3>${ordena(sv).map(([a], n) => apostaRowHTML(l, a, n)).join('')}` : ''}
       ${rs.length ? `<h3>Rascunhos (${rs.length})${l.res ? ' · premiadas na frente' : ''}</h3>${teria ? `<div class="note" style="margin:0 0 6px;color:var(--warn)">💡 Se tivesse confirmado estes rascunhos, teria ganho <b>${brl(teria)}</b>.</div>` : ''}${ordena(rs).map(([a], n) => apostaRowHTML(l, a, n, true)).join('')}` : ''}
-      <div class="grid2" style="margin-top:12px"><button class="btn sec sm" onclick="copiar(loteTxt(${l.id}))">Copiar texto</button><button class="btn sec sm" onclick="UI.confSel=[${l.id}];UI.jsub='conferir';render()">${l.res ? 'Reconferir' : 'Conferir manual'}</button></div>
+      <div class="grid2" style="margin-top:12px"><button class="btn sec sm" onclick="copiar(loteTxt(${l.id}))">Copiar texto</button><button class="btn sec sm" onclick="UI.confSel=[${l.id}];go('resultado')">${l.res ? 'Reconferir' : 'Conferir manual'}</button></div>
       <div style="margin-top:8px;text-align:center"><button class="lnk" onclick="apagarLoteB(${l.id})">Apagar pasta</button></div></div>`;
     }
     return `<details class="card folder ${ganho ? 'win' : ''}" ${aberta ? 'open data-cheio="1"' : ''} ontoggle="UI.opB=UI.opB||{};UI.opB[${l.id}]=this.open;if(this.open&&!this.dataset.cheio)render()"><summary class="row sp"><span class="row" style="gap:12px;flex-wrap:nowrap"><span class="fic">${ganho ? '🏆' : '📁'}</span><span><b>${MOD(l.mod).nome} ${colocNome(l.mod, l.coloc)}</b> <span class="mu">· ${nSv + nRs} aposta(s) · ${brl((nSv + nRs) * l.valor)}</span><br><span class="mu">${quando}${l.serie ? ' · ' + serieNome(l.serie) : ''}${l.alvo ? ' · alvo ' + br(l.alvo) : ''}</span><br><span class="tags"><span>${l.modo === 'manual' ? '📥 manual' : l.modo === 'aleat' ? '🎲 aleatório' : '🎯 equilibrado'}</span><span>paga ${l.mult.toLocaleString('pt-BR')}x</span>${l.conhecido ? '<span>⚠️ resultado já conhecido ao gerar</span>' : ''}${l.resAuto ? '<span>conferido sozinho</span>' : ''}</span></span></span>${st}</summary>${corpo}</details>`;
@@ -1338,9 +1342,10 @@ function vConferirB() {
   }
   return h + btModalidadeHTML();
 }
-function vJogar() {
-  const seg = `<div class="seg">${[['gerar', '🎲 Gerar'], ['salvos', '📁 Salvos'], ['conferir', '✅ Conferir']].map(([k, n]) => `<button class="${UI.jsub === k ? 'on' : ''}" onclick="UI.jsub='${k}';render()">${n}</button>`).join('')}</div>`;
-  return seg + (UI.jsub === 'salvos' ? vSalvosB() : UI.jsub === 'conferir' ? vConferirB() : vGerarB());
+function vResultado() {
+  // padrão Lotolab: último resultado no topo e conferência (premiadas na frente) embaixo
+  const s = serieAtual();
+  return (S.draws.length ? serieBar() + ultimoCard(s) : '') + vConferirB();
 }
 
 function diagCard() {
@@ -1470,20 +1475,20 @@ function vAjuda() {
     ${ex('grupo na cabeça paga 18x com chance de 1 em 25: retorno esperado = 18 ÷ 25 = <b>0,72 por real</b>. Ou seja, no longo prazo a banca fica com ≈ 28% do que entra nessa modalidade. No duque e no terno a fatia da banca é ainda maior, como mostra a tabela.')}
     <p><b>Cabeça × cercado:</b> na cabeça só vale o 1º prêmio e paga o multiplicador cheio. No cercado 1º ao 5º, cada prêmio acertado paga multiplicador ÷ 5 (grupo: 3,6x por prêmio) — é como dividir a aposta em 5. A chance de acertar pelo menos um sobe (grupo: 1 − (24/25)<sup>5</sup> ≈ ${pct(probAcerto('grupo', 'cerc'))}), mas o retorno médio por real é o mesmo. Confira a regra da sua banca: algumas pagam o cercado de outro jeito.</p>
     <p><b>Duque e terno:</b> a chance é calculada por inclusão-exclusão sobre os 5 prêmios (duque ≈ ${fmtChance(probAcerto('duque', 'cab'))}; terno ≈ ${fmtChance(probAcerto('terno', 'cab'))}).</p>`) +
-  sec('📁 Pasta fechada, salvos e conferência', `<ol class="steps"><li>Na aba <b>Jogar → Gerar</b>, é um toque: modalidade, colocação, quantidade, valor, série e data alvo já vêm preenchidos pelo app (ajustes ficam em “⚙️ Ajustar (opcional)”). O painel mostra custo, chance do lote e perda média antes de gerar.</li><li>Ao gerar, as apostas nascem numa <b>pasta fechada</b>: toque em <b>Confirmar lote</b> para salvar todas sem abrir, em <b>Guardar lote como rascunho</b> para guardar todas como rascunho também sem abrir, ou em <b>Abrir e ver</b> para escolher aposta por aposta (confirmadas ou rascunho).</li><li>Em <b>Salvos</b> ficam as pastas, com placar da simulação. Em <b>Conferir</b>, informe as milhares dos 5 prêmios (pelo menos o 1º) e marque as pastas: as <b>premiadas vêm na frente</b>, com destaque.</li></ol>
+  sec('📁 Pasta fechada, salvos e conferência', `<ol class="steps"><li>Na aba <b>Jogar</b>, é um toque: modalidade (milhar é o padrão), colocação e quantidade ficam visíveis antes do botão de gerar; valor, série e data alvo já vêm preenchidos pelo app. O painel mostra custo, chance do lote e perda média antes de gerar.</li><li>Ao gerar, as apostas nascem numa <b>pasta fechada</b>: toque em <b>Confirmar lote</b> para salvar todas sem abrir, em <b>Guardar lote como rascunho</b> para guardar todas como rascunho também sem abrir, ou em <b>Abrir e ver</b> para escolher aposta por aposta (confirmadas ou rascunho).</li><li>Em <b>Salvos</b> ficam as pastas, com placar da simulação. Na aba <b>Resultado</b>, informe as milhares dos 5 prêmios (pelo menos o 1º) e marque as pastas: as <b>premiadas vêm na frente</b>, com destaque.</li></ol>
     <p><b>Conferência sozinha:</b> se o lote foi gerado com uma série e data alvo, quando essa extração entrar no app (coleta, Federal ou importação) a pasta confere sozinha. Lote gerado com o resultado já conhecido fica fora do placar.</p>
     <p><b>Equilibrado × aleatório:</b> no equilibrado, uma busca gulosa evita repetir grupos e dezenas entre as apostas do lote, cobrindo o máximo de casos distintos (a chance do lote nas modalidades simples é exata pelas apostas distintas). Isso espalha o risco, mas <b>não muda o retorno médio</b> nem garante prêmio: 25 apostas de grupo de R$ 1, uma em cada bicho, custam R$ 25 e pagam R$ 18 com certeza (18x uma aposta), perda garantida de R$ 7, a banca ficando com ≈ 28%. O aleatório puro é o controle para comparar.</p>
-    <p><b>Teste no passado:</b> em Conferir, "E se tivesse apostado sempre…?" roda uma aposta fixa em todas as extrações reais da série. Sem dados carregados, ele não inventa nada.</p>`) +
+    <p><b>Teste no passado:</b> na aba Resultado, "E se tivesse apostado sempre…?" roda uma aposta fixa em todas as extrações reais da série. Sem dados carregados, ele não inventa nada.</p>`) +
   sec('⚠️ O aviso honesto', `<p>Nenhuma estratégia, ranking ou previsão muda a chance de um sorteio: cada bicho tem 4% por prêmio, sempre. E toda modalidade paga menos que o justo: o retorno esperado por real fica abaixo de 1,00, então apostar de verdade perde dinheiro no longo prazo. O app existe para mostrar isso com números de verdade, em estudo e simulação.</p>`);
 }
 
-const VIEWS = { inicio: vInicio, jogar: vJogar, numeros: vNumeros, teste: vTeste, ranking: vRanking, ajustes: vAjustes, ajuda: vAjuda };
+const VIEWS = { jogar: vJogar, salvos: vSalvosB, resultado: vResultado, ranking: vRanking, numeros: () => S.draws.length ? vNumeros() + vTeste(true) : semDados(), ajustes: vAjustes, ajuda: vAjuda };
 function render() {
   const s = serieAtual(); try { if (s) avanca(s); confereLotesAuto(); } catch (e) { console.error(e); }
   nav(); $('#hdr').innerHTML = s ? `${serieNome(s)}<br>${serieDraws(s).length} extrações` : '';
   $('#app').innerHTML = VIEWS[UI.tab]();
 }
-try { history.replaceState({ n: 0 }, '', '#inicio'); } catch (e) {}
+try { history.replaceState({ n: 0 }, '', '#jogar'); } catch (e) {}
 render();
 sincronizar(false);
 sincronizarRepo(false);
